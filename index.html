@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diel Ride · Transporte escolar en vivo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230C7A5E'/%3E%3Cpath d='M6.5 8.2A2.2 2.2 0 0 1 8.7 6h6.6a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H8.7a2.2 2.2 0 0 1-2.2-2.2V8.2Z' stroke='white' stroke-width='1.6' fill='none'/%3E%3Ccircle cx='9.2' cy='11.6' r='1.1' fill='white'/%3E%3Ccircle cx='14.8' cy='11.6' r='1.1' fill='white'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#297a2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Diel Ride · Rastreador de transporte escolar para Popayán y veredas del Cauca">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Design system ===== */
+:root{
+  --bg:#FAF9F4; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B; --line:rgba(15,23,42,.10);
+  --brand:#297A2E; --brand-deep:#1C5A21; --brand-soft:rgba(41,122,46,.13);
+  --blue:#1D4ED8; --blue-soft:rgba(29,78,216,.11);
+  --amber:#B45309; --amber-soft:rgba(217,119,6,.13);
+  --red:#B91C1C; --red-soft:rgba(185,28,28,.10);
+  --green:#15803D; --green-soft:rgba(21,128,61,.12);
+  --gray-soft:#F2F0E8;
+  --shadow:0 10px 28px rgba(15,23,42,.10);
+  --shadow-sm:0 2px 10px rgba(15,23,42,.08);
+  --r:16px; --nav-h:74px;
+}
+/* Temas seleccionables */
+html[data-theme="azul"]{--brand:#1D4ED8;--brand-deep:#1E3A8A;--brand-soft:rgba(29,78,216,.12);--bg:#F4F8FF}
+html[data-theme="calido"]{--brand:#C2410C;--brand-deep:#7C2D12;--brand-soft:rgba(194,65,12,.12);--bg:#FFF8F1}
+html[data-theme="rosa"]{--brand:#BE185D;--brand-deep:#831843;--brand-soft:rgba(190,24,93,.11);--bg:#FFF5F8}
+html[data-theme="oscuro"]{--bg:#1B2420;--card:#26302B;--ink:#E7EFEA;--muted:#9DB0A7;--line:rgba(231,239,234,.14);--gray-soft:#2F3B35;--brand-soft:rgba(41,122,46,.25)}
+html[data-theme="oscuro"] .lock-hero,html[data-theme="oscuro"] .hero-eta,html[data-theme="oscuro"] .eta-banner{filter:brightness(.92)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{font-family:'Fredoka',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;overflow-x:hidden;transition:background .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea{font-family:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.shell{max-width:460px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;padding-bottom:calc(var(--nav-h) + 26px)}
+
+/* ===== Views ===== */
+.view{display:none;padding:0 16px}
+.view.active{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view.active{animation:none}.pulse::after{animation:none}}
+
+/* ===== Lock screen ===== */
+#view-login{padding:0}
+#view-login.active{min-height:100dvh;display:flex;flex-direction:column}
+.lock-hero{background:linear-gradient(160deg,#0C7A5E 0%,#085844 60%,#063F32 100%);color:#fff;padding:44px 24px 34px;position:relative;overflow:hidden}
+.lock-hero::after{content:"";position:absolute;right:-60px;top:-60px;width:210px;height:210px;border-radius:50%;background:rgba(255,255,255,.07)}
+.lock-hero::before{content:"";position:absolute;left:-40px;bottom:-70px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.05)}
+.lock-brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+.lock-brand .mark{width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.15);display:grid;place-items:center}
+.lock-brand .mark svg{width:28px;height:28px}
+.lock-brand b{font-size:23px;font-weight:800;letter-spacing:-.02em;display:block}
+.lock-brand span{font-size:13px;opacity:.85;font-weight:500}
+.lock-hero h2{position:relative;z-index:1;margin-top:26px;font-size:22px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.lock-hero p{position:relative;z-index:1;margin-top:8px;font-size:13.5px;opacity:.88;line-height:1.55;max-width:320px}
+.lock-body{padding:22px 20px 30px}
+.lock-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-sm)}
+.lock-card label{font-size:12.5px;font-weight:700;color:var(--muted);display:block;margin-bottom:7px}
+.lock-field{display:flex;gap:10px}
+.lock-field input{flex:1;min-width:0;padding:13px 14px;border:1.5px solid var(--line);border-radius:13px;font-size:15px;outline:none}
+.lock-field input:focus{border-color:var(--brand)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14.5px;padding:13px 16px;border-radius:13px;width:100%;transition:filter .15s}
+.btn:active{filter:brightness(.95)}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.ghost{background:var(--gray-soft);color:var(--brand-deep)}
+.btn svg{width:18px;height:18px}
+.lock-err{color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px;display:none}
+.lock-hint{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.55}
+.lock-hint b{color:var(--brand-deep)}
+.lock-shield{display:flex;gap:12px;margin-top:18px}
+.lock-shield .li{flex:1;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px}
+.lock-shield .li svg{width:20px;height:20px;color:var(--brand)}
+.lock-shield .li b{display:block;font-size:12.5px;margin-top:7px}
+.lock-shield .li span{font-size:11.5px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
+
+/* ===== Top bars ===== */
+.topbar{padding:22px 0 14px;display:flex;align-items:center;gap:12px}
+.topbar .mark{width:42px;height:42px;border-radius:13px;background:var(--brand);display:grid;place-items:center;flex:none;box-shadow:var(--shadow-sm)}
+.topbar .mark svg{width:23px;height:23px}
+.topbar h1{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.topbar .sub{font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.topbar .spacer{margin-left:auto}
+.live-badge{display:flex;align-items:center;gap:7px;background:var(--brand-soft);color:var(--brand-deep);font-size:11px;font-weight:700;padding:7px 12px;border-radius:999px;letter-spacing:.03em}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--brand);position:relative}
+.pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--brand);opacity:.35;animation:ping 1.7s ease-out infinite}
+@keyframes ping{0%{transform:scale(.6);opacity:.5}80%,100%{transform:scale(1.7);opacity:0}}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.icon-btn svg{width:19px;height:19px}
+.topbar.sub{align-items:center}
+
+/* ===== Search ===== */
+.searchbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.searchbar svg{width:18px;height:18px;color:var(--muted);flex:none}
+.searchbar input{border:none;outline:none;background:transparent;font-size:14.5px;width:100%}
+.searchbar input::placeholder{color:#8AA09A}
+
+/* ===== Hero ETA card ===== */
+.hero-eta{border-radius:var(--r);padding:18px;color:#fff;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero-eta::after{content:"";position:absolute;right:-34px;top:-34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.10)}
+.hero-eta .k{font-size:12px;font-weight:600;opacity:.92;position:relative}
+.hero-eta .v{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:4px;position:relative}
+.hero-eta .r{font-size:13.5px;font-weight:600;margin-top:8px;position:relative}
+.hero-eta .meta{display:flex;gap:18px;margin-top:13px;position:relative;flex-wrap:wrap}
+.hero-eta .meta div{font-size:11.5px;opacity:.88;min-width:0}
+.hero-eta .meta b{display:block;font-size:13.5px;font-weight:700;opacity:1;margin-top:1px}
+.hero-eta .alarm-row{display:flex;align-items:center;gap:10px;margin-top:15px;background:rgba(255,255,255,.14);border-radius:13px;padding:11px 13px;position:relative}
+.hero-eta .alarm-row svg{width:18px;height:18px;flex:none}
+.hero-eta .alarm-row .tx{flex:1;min-width:0}
+.hero-eta .alarm-row b{font-size:13px;display:block}
+.hero-eta .alarm-row span{font-size:11.5px;opacity:.88}
+
+/* ===== Map ===== */
+.mapwrap{position:relative;border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:16px;border:1px solid var(--line)}
+#map{height:40dvh;min-height:250px}
+#mapDetail{height:24dvh;min-height:165px}
+.legend{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:500}
+.legend-chip{background:rgba(255,255,255,.95);font-size:10.5px;font-weight:600;padding:5px 10px;border-radius:999px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%}
+.recenter{position:absolute;right:10px;bottom:10px;z-index:500;width:38px;height:38px;border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm);display:grid;place-items:center}
+.recenter svg{width:18px;height:18px}
+.leaflet-container{font-family:inherit}
+.leaflet-control-attribution{font-size:9px!important}
+
+/* ===== Chips ===== */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:13px;font-weight:600;padding:8px 15px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+/* ===== Section titles ===== */
+.sec-title{font-size:15px;font-weight:700;margin:18px 0 10px;display:flex;align-items:baseline;gap:8px}
+.sec-title span{font-size:12px;color:var(--muted);font-weight:500}
+
+/* ===== Route cards ===== */
+.card-list{display:flex;flex-direction:column;gap:12px}
+.route-card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;border:1px solid var(--line)}
+.route-card .stripe{position:absolute;left:0;top:0;bottom:0;width:5px}
+.rc-head{display:flex;align-items:center;gap:11px;min-width:0}
+.rc-badge{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none}
+.rc-badge svg{width:23px;height:23px}
+.rc-main{flex:1;min-width:0}
+.rc-name{font-size:14.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-chev{color:#9DB0AA;flex:none}
+.rc-chev svg{width:18px;height:18px}
+.rc-tag{display:inline-flex;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:5px}
+.tag-clase{background:var(--brand-soft);color:var(--brand-deep)}
+.tag-paseo{background:var(--amber-soft);color:var(--amber)}
+.rc-meta{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+.rc-meta .m{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;min-width:0}
+.rc-meta .m svg{width:14px;height:14px;flex:none}
+.rc-meta .m b{color:var(--ink);font-weight:600}
+.occ{flex:1;min-width:90px;margin-top:11px}
+.occ-bar{height:6px;border-radius:99px;background:var(--gray-soft);overflow:hidden}
+.occ-bar i{display:block;height:100%;border-radius:99px}
+.occ small{font-size:11px;color:var(--muted)}
+.rc-foot{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.badge{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.badge.live{background:var(--brand-soft);color:var(--brand-deep)}
+.badge.soon{background:var(--amber-soft);color:var(--amber)}
+.badge.sched{background:var(--gray-soft);color:var(--muted)}
+.badge.done{background:var(--green-soft);color:var(--green)}
+.badge.event{background:var(--red-soft);color:var(--red)}
+.eta-pill{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--brand-deep);background:var(--brand-soft);padding:5px 11px;border-radius:999px}
+
+/* ===== Detail ETA banner ===== */
+.eta-banner{border-radius:var(--r);padding:16px 18px;color:#fff;margin-bottom:8px;position:relative;overflow:hidden}
+.eta-banner .big{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.eta-banner .lbl{font-size:12.5px;opacity:.92;margin-top:6px;font-weight:500}
+.eta-banner .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eta-banner .st{font-size:12px;font-weight:700;background:rgba(255,255,255,.18);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.warn-band{background:var(--amber-soft);border:1px solid #F3D3A1;color:var(--amber);font-size:12.5px;font-weight:600;border-radius:13px;padding:12px 14px;margin:10px 0;display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.warn-band svg{width:18px;height:18px;flex:none;margin-top:1px}
+.warn-band>div{min-width:0}
+
+/* ===== Timeline ===== */
+.timeline{list-style:none;position:relative;padding-left:26px;margin:4px 0 0}
+.timeline::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl-item{position:relative;padding:10px 96px 14px 0}
+.tl-item::before{content:"";position:absolute;left:-24px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2.5px solid var(--line)}
+.tl-item.done::before{background:var(--brand);border-color:var(--brand)}
+.tl-item.now::before{background:var(--brand);border-color:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+.tl-time{font-size:12px;font-weight:700;color:var(--brand-deep);font-variant-numeric:tabular-nums}
+.tl-item.future .tl-time{color:var(--muted)}
+.tl-name{font-size:14px;font-weight:600;margin-top:1px}
+.tl-note{font-size:12px;color:var(--muted);margin-top:2px}
+.tl-tag{position:absolute;right:0;top:12px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+.tl-tag.here{background:var(--brand-soft);color:var(--brand-deep)}
+.tl-tag.rural{background:var(--amber-soft);color:var(--amber)}
+
+/* ===== Driver card ===== */
+.driver-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;margin-top:16px;box-shadow:var(--shadow-sm)}
+.dc-head{display:flex;align-items:center;gap:12px}
+.avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px;flex:none}
+.dc-name{font-size:14.5px;font-weight:700}
+.dc-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.dc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.dc-cell{background:var(--gray-soft);border-radius:12px;padding:10px 12px}
+.dc-cell b{font-size:13px;display:block;font-variant-numeric:tabular-nums}
+.dc-cell span{font-size:11px;color:var(--muted)}
+.dc-actions{display:flex;gap:10px;margin-top:13px}
+.dc-actions .btn{padding:11px 10px;font-size:13px}
+
+/* ===== Lista (asistencia) ===== */
+.sum-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.sum-cell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.sum-cell b{font-size:22px;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.sum-cell span{font-size:11px;color:var(--muted);font-weight:600}
+.sum-cell.s-bordo b{color:var(--green)}
+.sum-cell.s-camino b{color:var(--amber)}
+.sum-cell.s-falta b{color:var(--red)}
+.student-row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.student-row .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;flex:none}
+.student-row .tx{flex:1;min-width:0}
+.student-row .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.student-row .st{font-size:11.5px;color:var(--muted);margin-top:1px}
+.pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;flex:0 0 auto;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+.pill.bordo{background:var(--green-soft);color:var(--green)}
+.pill.camino{background:var(--amber-soft);color:var(--amber)}
+.pill.falta{background:var(--red-soft);color:var(--red)}
+.student-row:active{background:var(--gray-soft)}
+
+/* ===== Chat ===== */
+.chat-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);height:52dvh;min-height:320px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:82%;padding:10px 13px;border-radius:15px;font-size:13.5px;line-height:1.45}
+.bubble .who{font-size:10.5px;font-weight:700;opacity:.75;margin-bottom:2px}
+.bubble.me{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:5px}
+.bubble.other{align-self:flex-start;background:var(--gray-soft);color:var(--ink);border-bottom-left-radius:5px}
+.bubble .time{font-size:10px;opacity:.7;margin-top:4px;text-align:right}
+.chat-input{display:flex;gap:10px;margin-top:12px}
+.chat-input input{flex:1;min-width:0;padding:13px 15px;border:1.5px solid var(--line);border-radius:14px;font-size:14px;outline:none}
+.chat-input input:focus{border-color:var(--brand)}
+.chat-input button{width:48px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+.chat-input button svg{width:20px;height:20px}
+.chat-date{align-self:center;font-size:10.5px;color:var(--muted);background:var(--gray-soft);padding:4px 12px;border-radius:999px}
+
+/* ===== Historial ===== */
+.h-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:10px;display:flex;gap:13px;align-items:center}
+.h-item .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.h-item .ic svg{width:19px;height:19px}
+.h-item .tx{flex:1;min-width:0}
+.h-item .nm{font-size:13.5px;font-weight:700}
+.h-item .sb{font-size:11.5px;color:var(--muted);margin-top:2px}
+.h-chip{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;flex:none}
+
+/* ===== Eventos ===== */
+.ev-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow-sm);margin-bottom:13px}
+.ev-top{display:flex;align-items:center;gap:12px}
+.ev-top .ic{width:42px;height:42px;border-radius:13px;background:var(--amber-soft);display:grid;place-items:center;flex:none}
+.ev-top .ic svg{width:21px;height:21px;color:var(--amber)}
+.ev-name{font-size:14.5px;font-weight:700}
+.ev-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.ev-row{display:flex;gap:16px;margin-top:13px;flex-wrap:wrap}
+.ev-row div{font-size:12px;color:var(--muted);min-width:0}
+.ev-row b{display:block;font-size:13px;color:var(--ink);margin-top:1px}
+
+/* ===== Emergencia ===== */
+.sos-hero{background:linear-gradient(150deg,#B91C1C,#7F1D1D);color:#fff;border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.sos-hero h3{font-size:17px;font-weight:800}
+.sos-hero p{font-size:12.5px;opacity:.9;margin-top:5px;line-height:1.5}
+.sos-btn{margin-top:15px;width:100%;background:#fff;color:var(--red);font-weight:800;font-size:15.5px;padding:15px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:9px}
+.sos-btn svg{width:20px;height:20px}
+.sos-btn.pulse-btn{animation:sosPulse 1.4s ease-out infinite}
+@keyframes sosPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 16px rgba(255,255,255,0)}}
+.num-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.num-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:inherit;display:block}
+.num-card .lab{font-size:11.5px;color:var(--muted);font-weight:600}
+.num-card .num{font-size:20px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.num-card .desc{font-size:11px;color:var(--muted);margin-top:3px}
+.num-card.dad{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+.num-card.dad .ic{width:38px;height:38px;border-radius:12px;background:var(--blue-soft);display:grid;place-items:center;flex:none}
+.num-card.dad .ic svg{width:19px;height:19px;color:var(--blue)}
+.num-card.dad>div{min-width:0}
+.sos-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+
+/* ===== Perfil ===== */
+.profile-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-sm);margin-bottom:14px}
+.p-set{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.p-row{display:flex;align-items:center;gap:13px;padding:15px 16px;border-bottom:1px solid var(--line)}
+.p-row:last-child{border-bottom:none}
+.p-row .ic{width:36px;height:36px;border-radius:11px;background:var(--brand-soft);display:grid;place-items:center;flex:none}
+.p-row .ic svg{width:18px;height:18px;color:var(--brand-deep)}
+.p-row .tx{flex:1;min-width:0}
+.p-row .tx b{font-size:13.5px;display:block}
+.p-row .tx span{font-size:12px;color:var(--muted)}
+.switch{width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:var(--shadow-sm)}
+.switch.on{background:var(--brand)}
+.switch.on::after{transform:translateX(18px)}
+.hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
+.hub-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left}
+.hub-card .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;margin-bottom:9px}
+.hub-card .ic svg{width:18px;height:18px}
+.hub-card b{font-size:13px;display:block}
+.hub-card span{font-size:11.5px;color:var(--muted)}
+.note{font-size:11.5px;color:var(--muted);line-height:1.6;padding:0 4px 12px}
+
+/* ===== Bottom nav + FAB ===== */
+.bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:1000}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--muted);font-size:10.5px;font-weight:600;border-radius:12px}
+.nav-btn svg{width:22px;height:22px}
+.nav-btn.on{color:var(--brand-deep)}
+.fab-sos{position:fixed;right:max(16px, calc(50% - 214px));bottom:calc(var(--nav-h) + 14px);width:54px;height:54px;border-radius:18px;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(185,28,28,.4);z-index:999}
+.fab-sos svg{width:24px;height:24px}
+.fab-sos.hide{display:none}
+
+/* ===== Nuevos módulos ===== */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
+.mode-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;margin-bottom:13px}
+.mode-card .mc-t{font-size:13.5px;font-weight:700;margin-bottom:9px}
+.mode-tip{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:8px}
+.ann{display:flex;gap:10px;padding:11px 13px;border-radius:13px;margin-bottom:9px;font-size:13px;line-height:1.5;border:1px solid var(--line);background:var(--card)}
+.ann .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ann .ic svg{width:17px;height:17px}
+.ann.driver{background:var(--blue-soft)}
+.ann .who{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.75}
+.ann .tx{flex:1;min-width:0}
+.ann .tm{font-size:11px;color:var(--muted);margin-top:2px}
+.stickbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 2px 2px}
+.stk{width:42px;height:42px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;transition:transform .12s}
+.stk:active{transform:scale(.9)}
+.stk svg{width:24px;height:24px}
+.bubble.stk-b{background:transparent;border:1px dashed var(--line);padding:6px 10px}
+.bubble.stk-b svg{width:42px;height:42px;display:block}
+.react{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.react button{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);background:var(--gray-soft);border-radius:999px;padding:3px 9px}
+.react button.on{color:var(--brand-deep);background:var(--brand-soft)}
+.react svg{width:13px;height:13px}
+.badge-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.badg{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px 13px;text-align:center}
+.badg .bic{width:48px;height:48px;border-radius:15px;margin:0 auto 10px;display:grid;place-items:center}
+.badg .bic svg{width:24px;height:24px}
+.badg b{display:block;font-size:13px}
+.badg span{font-size:11.5px;color:var(--muted);line-height:1.4;display:block;margin-top:3px}
+.badg.locked{opacity:.42}
+.badg.pop{animation:badgePop .55s ease}
+@keyframes badgePop{0%{transform:scale(.55)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.streak-card{display:flex;align-items:center;gap:13px;background:var(--amber-soft);border:1px solid #F0D9A8;border-radius:15px;padding:14px 16px;margin-bottom:13px}
+.streak-card .flame{width:44px;height:44px;border-radius:13px;background:#fff;display:grid;place-items:center;flex:none}
+.streak-card .flame svg{width:24px;height:24px;color:var(--amber)}
+.streak-card b{font-size:24px;font-weight:800;display:block;line-height:1}
+.streak-card span{font-size:12px;color:var(--amber);font-weight:600}
+.choice-row{display:flex;gap:10px}
+.choice{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center}
+.choice svg{width:26px;height:26px;color:var(--brand-deep)}
+.choice b{display:block;font-size:12.5px;margin-top:6px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:13.5px;font-weight:500}
+.opt.correct{border-color:var(--green);background:var(--green-soft)}
+.opt.wrong{border-color:var(--red);background:var(--red-soft)}
+.game-score{font-size:12.5px;color:var(--muted);font-weight:600;margin:6px 0 10px}
+.song-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 13px;margin-bottom:9px}
+.song-row .nm{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-row .votes{font-size:12px;color:var(--muted);font-weight:600}
+.vote-btn{color:var(--muted);display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--gray-soft)}
+.vote-btn.on{color:var(--red);background:var(--red-soft)}
+.vote-btn svg{width:17px;height:17px}
+.sticky{background:#FFF7D6;border:1px solid #F0DF9E;border-radius:13px;padding:12px 14px;margin-bottom:10px;position:relative}
+.sticky p{font-size:13.5px;line-height:1.5;padding-right:26px}
+.sticky .who{font-size:11px;font-weight:700;color:#8A6D1D;margin-bottom:3px}
+.sticky .del{position:absolute;top:9px;right:10px;color:#8A6D1D;font-size:15px}
+.gal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gal-item{position:relative}
+.gal-item img{width:100%;height:118px;object-fit:cover;border-radius:13px;border:1px solid var(--line);display:block}
+.gal-item .del{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;display:grid;place-items:center}
+.terms-box{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;max-height:48dvh;overflow-y:auto;font-size:13px;line-height:1.65}
+.terms-box h4{margin:14px 0 5px;font-size:13.5px}
+.terms-box p{margin-bottom:7px;color:var(--ink)}
+.rem-item{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin-bottom:9px}
+.rem-item .ic{width:38px;height:38px;border-radius:11px;background:var(--brand-soft);display:grid;place-items:center;flex:none}
+.rem-item .ic svg{width:19px;height:19px;color:var(--brand-deep)}
+.rem-item .tx{flex:1;min-width:0}
+.rem-item b{font-size:13.5px;display:block}
+.rem-item span{font-size:11.5px;color:var(--muted)}
+.acc-row{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.acc-row.on{border-color:var(--brand);background:var(--brand-soft)}
+.swatch{width:62px;height:62px;border-radius:15px;border:2px solid var(--line);cursor:pointer;position:relative;overflow:hidden}
+.swatch.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.swatch span{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;font-weight:700;text-align:center;padding:2px 2px 3px;background:rgba(255,255,255,.85)}
+#flashRed{position:fixed;inset:0;background:rgba(185,28,28,.32);z-index:1500;opacity:0;pointer-events:none;transition:opacity .18s}
+#flashRed.on{opacity:1}
+.tl-star{position:absolute;right:74px;top:12px;background:none;color:var(--muted);display:grid;place-items:center}
+.tl-star svg{width:17px;height:17px}
+.tl-star.on{color:var(--amber)}
+.carpool-chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;margin:4px 6px 0 0}
+.carpool-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.bday-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bday-row:last-child{border-bottom:none}
+.bday-row .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.bday-row b{font-size:13.5px;display:block}
+.bday-row span{font-size:11.5px;color:var(--muted)}
+.bday-row .tag{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--amber-soft);color:var(--amber);padding:4px 10px;border-radius:999px}
+.theme-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+#annList{margin-bottom:13px}
+.ann:empty{display:none}
+.gal-item .del svg{width:13px;height:13px}
+.stk{color:var(--brand-deep)}
+.stk[data-k="heart"]{color:var(--red)}
+.stk[data-k="star"]{color:var(--amber)}
+.stk[data-k="wave"]{color:var(--blue)}
+
+/* ===== Leaflet markers ===== */
+.bus-ico{width:34px;height:34px;border-radius:11px;background:var(--card);box-shadow:0 4px 12px rgba(0,0,0,.28);display:grid;place-items:center;border:2px solid var(--brand);animation:bob 2.6s ease-in-out infinite}
+.bus-ico svg{width:18px;height:18px}
+.user-marker{width:16px;height:16px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 6px rgba(29,78,216,.18)}
+
+/* ===== Toast ===== */
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 20px);transform:translateX(-50%) translateY(20px);background:#14211C;color:#fff;font-size:13px;font-weight:600;padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:1200;max-width:420px;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (min-width:480px){
+  body{padding:18px 0}
+  .shell{border-radius:22px;overflow:hidden;min-height:calc(100dvh - 36px)}
+  .bottomnav{bottom:18px;border-radius:0 0 22px 22px}
+  .fab-sos{bottom:calc(var(--nav-h) + 30px)}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ===== Login / acceso por clave ===== -->
+  <section class="view active" id="view-login">
+    <div class="lock-hero">
+      <div class="lock-brand">
+        <div class="mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.6v10.8h4.4a5.4 5.4 0 0 0 0-10.8Z"/><path d="M5.5 16.2h13"/><circle cx="8.6" cy="18.6" r="1.5" fill="#fff" stroke="none"/><circle cx="15.8" cy="18.6" r="1.5" fill="#fff" stroke="none"/></svg>
+        </div>
+        <div><b>Diel Ride</b><span>Transporte escolar · Popayán</span></div>
+      </div>
+      <h2>Sigue tu bus escolar en vivo, desde la vereda hasta el colegio.</h2>
+      <p>Mapa con posición del vehículo, hora de llegada, lista de compañeros a bordo, avisos de paseos escolares y línea de emergencia.</p>
+    </div>
+    <div class="lock-body">
+      <div class="lock-card">
+        <label for="claveInput">Clave de acceso del grupo</label>
+        <div class="lock-field">
+          <input type="password" id="claveInput" placeholder="Escribe la clave de tu ruta" autocomplete="off">
+          <button class="btn primary" id="btnUnlock" style="width:auto;padding:13px 18px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            Entrar
+          </button>
+        </div>
+        <div class="lock-err" id="lockErr">Clave incorrecta. Pide la clave al profesor o al conductor de la ruta.</div>
+      </div>
+      <div class="lock-hint">Esta clave es privada, como un grupo de clase: <b>solo entran los estudiantes y acudientes de la ruta</b>. Nadie externo ve tus datos.<br>Clave de demostración: <b>payan2026</b></div>
+      <button class="btn ghost" id="btnTermsLogin" style="margin-top:12px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 11h6M9 15h6"/></svg>
+        Leer términos y condiciones
+      </button>
+      <div class="lock-shield">
+        <div class="li">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="m9.5 12 1.8 1.8 3.4-3.6"/></svg>
+          <b>Acceso privado</b><span>Clave por grupo escolar</span>
+        </div>
+        <div class="li">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+          <b>Hora real</b><span>Llegada estimada por parada</span>
+        </div>
+        <div class="li">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <b>Rutas rurales</b><span>Veredas y sectores alejados</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Inicio ===== -->
+  <section class="view" id="view-inicio">
+    <header class="topbar">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.6v10.8h4.4a5.4 5.4 0 0 0 0-10.8Z"/><path d="M5.5 16.2h13"/><circle cx="8.6" cy="18.6" r="1.5" fill="#fff" stroke="none"/><circle cx="15.8" cy="18.6" r="1.5" fill="#fff" stroke="none"/></svg></div>
+      <div><h1>Diel Ride</h1><div class="sub" id="greeting">Tu ruta escolar en vivo</div></div>
+      <div class="spacer"></div>
+      <div class="live-badge"><span class="pulse"></span>EN VIVO</div>
+    </header>
+
+    <div class="hero-eta" id="heroEta"></div>
+
+    <div class="searchbar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2" stroke-linecap="round"/></svg>
+      <input type="text" id="searchInput" placeholder="Busca colegio, vereda o ruta…">
+    </div>
+    <div class="sec-title" style="margin-top:4px">Avisos del grupo <span>conductor y coordinación</span></div>
+    <div id="annList"></div>
+    <div class="mode-card">
+      <div class="mc-t">Hoy me muevo en:</div>
+      <div class="chips" id="modeChips" style="padding-bottom:0">
+        <button class="chip on" data-mode="bus">Bus escolar</button>
+        <button class="chip" data-mode="caminando">Caminando</button>
+        <button class="chip" data-mode="moto">Moto propia</button>
+      </div>
+      <div class="mode-tip" id="modeTip"></div>
+    </div>
+
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="legend">
+        <div class="legend-chip"><span class="dot" style="background:var(--brand)"></span>Bus en ruta</div>
+        <div class="legend-chip"><span class="dot" style="background:var(--amber)"></span>Vereda</div>
+        <div class="legend-chip"><span class="dot" style="background:var(--blue)"></span>Tu ubicación</div>
+      </div>
+      <button class="recenter" id="btnRecenter" aria-label="Centrar mapa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="sec-title">Herramientas del grupo <span>para el día a día</span></div>
+    <div class="quick-grid">
+      <button class="hub-card" data-goto="recordatorios"><div class="ic" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg></div><b>Recordatorios</b><span>Salidas y citas</span></button>
+      <button class="hub-card" data-goto="notas"><div class="ic" style="background:var(--amber-soft);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5Z"/><path d="M8 8h7M8 12h7M8 16h5"/></svg></div><b>Notas rápidas</b><span>Qué traer hoy</span></button>
+      <button class="hub-card" data-goto="logros"><div class="ic" style="background:var(--amber-soft);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></div><b>Insignias</b><span>Logros y racha</span></button>
+      <button class="hub-card" data-goto="playlist"><div class="ic" style="background:var(--brand-soft);color:var(--brand-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l10-2v13"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="16" r="2.4"/></svg></div><b>Playlist grupal</b><span>La música del bus</span></button>
+      <button class="hub-card" data-goto="juegos"><div class="ic" style="background:var(--brand-soft);color:var(--brand-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="11" rx="5"/><path d="M8 12.5h3M9.5 11v3M15.5 12.5h.01M13.5 14.5h.01" stroke-linecap="round"/></svg></div><b>Minijuegos</b><span>Esperando el bus</span></button>
+      <button class="hub-card" data-goto="galeria"><div class="ic" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m5 17 4.5-4.5 3 3L16 13l3 3"/></svg></div><b>Galería</b><span>Fotos del viaje</span></button>
+      <button class="hub-card" data-goto="pizarra"><div class="ic" style="background:var(--amber-soft);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></div><b>Pizarra grupal</b><span>Avisos y apuntes</span></button>
+      <button class="hub-card" data-goto="temas"><div class="ic" style="background:var(--red-soft);color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.4-2.2-.6-1.2.2-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5Z"/><circle cx="7.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/></svg></div><b>Temas y fondo</b><span>Colores y wallpaper</span></button>
+    </div>
+    <div class="sec-title">Rutas y eventos <span id="nearCount"></span></div>
+    <div class="card-list" id="inicioList"></div>
+  </section>
+
+  <!-- ===== Rutas ===== -->
+  <section class="view" id="view-rutas">
+    <header class="topbar sub">
+      <div><h1>Rutas</h1><div class="sub">Transporte regular y paseos escolares</div></div>
+    </header>
+    <div class="chips" id="routeChips">
+      <button class="chip on" data-f="all">Todas</button>
+      <button class="chip" data-f="clase">Clase regular</button>
+      <button class="chip" data-f="paseo">Paseo especial</button>
+    </div>
+    <div class="card-list" id="rutasList"></div>
+  </section>
+
+  <!-- ===== Detalle de ruta ===== -->
+  <section class="view" id="view-ruta">
+    <header class="topbar sub">
+      <button class="icon-btn" id="btnBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div style="flex:1;min-width:0"><h1 id="detailName">Ruta</h1><div class="sub" id="detailSub"></div></div>
+      <button class="icon-btn" id="btnFavTop" aria-label="Guardar ruta"></button>
+    </header>
+
+    <div class="mapwrap"><div id="mapDetail"></div></div>
+    <div class="eta-banner" id="etaBanner"></div>
+    <div id="eventWarn"></div>
+    <div class="mode-card" id="favStopCard" style="display:none">
+      <div class="mc-t">Tu parada favorita de esta ruta</div>
+      <div id="favStopTxt" style="font-size:13.5px;font-weight:600"></div>
+    </div>
+
+    <div class="sec-title">Paradas del recorrido <span>toca la estrella para fijar la tuya</span></div>
+    <ol class="timeline" id="stopTimeline"></ol>
+
+    <div class="driver-card">
+      <div class="dc-head">
+        <div class="avatar" id="dcAvatar">C</div>
+        <div style="flex:1;min-width:0">
+          <div class="dc-name" id="dcName">Conductor</div>
+          <div class="dc-sub" id="dcSub"></div>
+        </div>
+      </div>
+      <div class="dc-grid">
+        <div class="dc-cell"><span>Placa del vehículo</span><b id="dcPlate">—</b></div>
+        <div class="dc-cell"><span>Registro / matrícula</span><b id="dcReg">—</b></div>
+        <div class="dc-cell"><span>Soat vence</span><b id="dcSoat">—</b></div>
+        <div class="dc-cell"><span>Puestos</span><b id="dcCap">—</b></div>
+      </div>
+      <div class="dc-actions">
+        <button class="btn primary" id="btnCall">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>
+          Llamar al conductor
+        </button>
+        <button class="btn ghost" id="btnReport">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v18l-4-3-4 3-4-3-4 3Z"/></svg>
+          Reportar novedad
+        </button>
+      </div>
+    </div>
+    <div class="mode-card" style="margin-top:14px">
+      <div class="mc-t">Aviso del conductor para todo el grupo</div>
+      <textarea id="annInput" rows="2" placeholder="Ejemplo: hoy salgo 5 minutos tarde por lluvia en la vereda" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:13.5px;outline:none"></textarea>
+      <button class="btn ghost" id="btnAnnAdd" style="margin-top:8px">Publicar aviso en el grupo</button>
+    </div>
+    <button class="btn ghost" id="btnNotifyGuardian" style="margin-top:12px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <span id="guardianLabel">Avisar a mi acudiente que ya subí</span>
+    </button>
+  </section>
+
+  <!-- ===== Lista de compañeros ===== -->
+  <section class="view" id="view-lista">
+    <header class="topbar sub">
+      <div><h1>Quién va en el bus</h1><div class="sub">Estado de compañeros de tu ruta</div></div>
+    </header>
+    <div class="chips" id="listaChips"></div>
+    <div class="sum-row">
+      <div class="sum-cell s-bordo"><b id="sumBordo">0</b><span>A bordo</span></div>
+      <div class="sum-cell s-camino"><b id="sumCamino">0</b><span>En camino</span></div>
+      <div class="sum-cell s-falta"><b id="sumFalta">0</b><span>Faltan</span></div>
+    </div>
+    <div class="streak-card">
+      <div class="flame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22c4 0 6.5-2.8 6.5-6.2 0-3-1.8-4.8-3.2-7C14 7.4 13 5.6 13 2.5c-3 2.2-4.4 5-4.4 7.2 0 0-2.6 1.5-2.6 5.1C6 19.4 8 22 12 22Z" stroke-linejoin="round"/></svg></div>
+      <div style="flex:1;min-width:0"><b id="streakNum">0</b><span id="streakLbl">días de racha puntual</span></div>
+      <button class="btn ghost" id="btnStreak" style="width:auto;padding:9px 13px;font-size:12.5px">Marcar puntual</button>
+    </div>
+    <div class="mode-card">
+      <div class="mc-t">Solicitud de acompañante para hoy</div>
+      <div id="carpoolList"></div>
+      <button class="btn primary" id="btnCarpool" style="margin-top:10px">Unirme al viaje de hoy</button>
+    </div>
+    <div class="card-list" id="studentList"></div>
+    <button class="btn primary" id="btnCheckInMe" style="margin-top:6px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Confirmar que ya subí al bus
+    </button>
+  </section>
+
+  <!-- ===== Chat ===== -->
+  <section class="view" id="view-chat">
+    <header class="topbar sub">
+      <div><h1>Chat del grupo</h1><div class="sub" id="chatSub">Solo miembros de la ruta</div></div>
+      <div class="live-badge"><span class="pulse"></span>ACTIVO</div>
+    </header>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="stickbar" id="stickBar"></div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Escribe un mensaje para el grupo…" autocomplete="off">
+      <button id="btnSend" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 16-8-5 8 5 8-16-8Z" stroke-linejoin="round"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ===== Historial ===== -->
+  <section class="view" id="view-historial">
+    <header class="topbar sub">
+      <div><h1>Historial de viajes</h1><div class="sub">Días transcurridos y llegadas</div></div>
+    </header>
+    <div id="historyList"></div>
+  </section>
+
+  <!-- ===== Eventos especiales ===== -->
+  <section class="view" id="view-eventos">
+    <header class="topbar sub">
+      <div><h1>Paseos y eventos</h1><div class="sub">Salidas especiales con su horario real</div></div>
+    </header>
+    <div class="warn-band">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01" stroke-linecap="round"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      En paseos escolares el bus suele salir y llegar con 20 a 30 minutos de retraso por tráfico y paradas extras. Activa la alarma para el día del evento.
+    </div>
+    <div class="mode-card">
+      <div class="mc-t">Cumpleaños del grupo</div>
+      <div id="bdayList"></div>
+    </div>
+    <div id="eventList"></div>
+  </section>
+
+  <!-- ===== Emergencia ===== -->
+  <section class="view" id="view-emergencia">
+    <header class="topbar sub">
+      <div><h1>Emergencia vial</h1><div class="sub">Números rápidos si algo pasa en el recorrido</div></div>
+    </header>
+    <div class="sos-hero">
+      <h3>Si hay un accidente o una emergencia</h3>
+      <p>Mantén la calma, baja del bus si es seguro, alerta al conductor y llama de inmediato. Comparte tu ruta y tu paradero con tu acudiente.</p>
+      <button class="sos-btn" id="btnSOS">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="M12 8v4M12 15.5h.01" stroke-linecap="round"/></svg>
+        Botón de emergencia SOS
+      </button>
+    </div>
+    <div class="num-grid">
+      <a class="num-card" href="tel:112"><div class="lab">Policía Nacional</div><div class="num">112</div><div class="desc">Robos, conflicto o seguridad</div></a>
+      <a class="num-card" href="tel:125"><div class="lab">Línea de salud</div><div class="num">125</div><div class="desc">Accidente o heridos</div></a>
+      <a class="num-card" href="tel:119"><div class="lab">Bomberos</div><div class="num">119</div><div class="desc">Incendio o rescate</div></a>
+      <a class="num-card" href="tel:132"><div class="lab">Cruz Roja</div><div class="num">132</div><div class="desc">Primeros auxilios</div></a>
+      <a class="num-card dad" href="tel:3105550101">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 11h-6M18 8v6"/></svg></div>
+        <div><div class="lab">Acudiente designado</div><div class="num tnum">310 555 0101</div><div class="desc">Tutor o familiar responsable de la ruta</div></div>
+      </a>
+    </div>
+    <p class="sos-note">Estos números son de demostración; en la ruta real el profesor carga el teléfono del acudiente y del conductor. En una emergencia real prioriza la llamada al 112 y avisa al conductor del vehículo.</p>
+  </section>
+
+  <!-- ===== Perfil ===== -->
+  <section class="view" id="view-perfil">
+    <header class="topbar sub"><div><h1>Mi perfil</h1><div class="sub">Preferencias y privacidad de la ruta</div></div></header>
+    <div class="profile-card">
+      <div class="avatar" style="background:var(--brand);width:54px;height:54px;font-size:19px">D</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:16px;font-weight:800">Estudiante Diel</div>
+        <div class="sub" style="font-size:12.5px;color:var(--muted);margin-top:2px">Grado 10° · Grupo R-02 · Popayán, Cauca</div>
+        <div style="font-size:12px;color:var(--brand-deep);font-weight:700;margin-top:5px">Miembro autorizado de la ruta</div>
+      </div>
+    </div>
+
+    <div class="p-set">
+      <div class="p-row">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+        <div class="tx"><b>Aviso cuando el bus se acerca</b><span>Alarma con vibración a 5 minutos de tu parada</span></div>
+        <button class="switch on" data-set="alarma" aria-label="Alarma de aproximación"></button>
+      </div>
+      <div class="p-row">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></div>
+        <div class="tx"><b>Vibración del celular</b><span>Retono y vibración en avisos y emergencias</span></div>
+        <button class="switch on" data-set="vibra" aria-label="Vibración"></button>
+      </div>
+      <div class="p-row">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+        <div class="tx"><b>Compartir mi parada</b><span>Sirve para calcular qué tan cerca pasa el bus</span></div>
+        <button class="switch" data-set="ubicacion" aria-label="Compartir parada"></button>
+      </div>
+    </div>
+
+    <div class="hub-grid">
+      <button class="hub-card" data-goto="historial"><div class="ic" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/></svg></div><b>Historial</b><span>Viajes y llegadas</span></button>
+      <button class="hub-card" data-goto="eventos"><div class="ic" style="background:var(--amber-soft);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><b>Paseos</b><span>Eventos especiales</span></button>
+      <button class="hub-card" data-goto="emergencia"><div class="ic" style="background:var(--red-soft);color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/></svg></div><b>Emergencia</b><span>Números SOS</span></button>
+      <button class="hub-card" data-goto="rutas"><div class="ic" style="background:var(--brand-soft);color:var(--brand-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 8.2A2.2 2.2 0 0 1 8.7 6h6.6a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H8.7a2.2 2.2 0 0 1-2.2-2.2V8.2Z"/><path d="M6.5 10.5h11"/></svg></div><b>Mis rutas</b><span>Ver todas las rutas</span></button>
+      <button class="hub-card" data-goto="recordatorios"><div class="ic" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg></div><b>Recordatorios</b><span>Salidas del día</span></button>
+      <button class="hub-card" data-goto="logros"><div class="ic" style="background:var(--amber-soft);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/></svg></div><b>Insignias</b><span>Logros y racha</span></button>
+      <button class="hub-card" data-goto="playlist"><div class="ic" style="background:var(--brand-soft);color:var(--brand-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l10-2v13"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="16" r="2.4"/></svg></div><b>Playlist</b><span>Música del bus</span></button>
+      <button class="hub-card" data-goto="juegos"><div class="ic" style="background:var(--brand-soft);color:var(--brand-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="11" rx="5"/><path d="M8 12.5h3M9.5 11v3" stroke-linecap="round"/></svg></div><b>Minijuegos</b><span>Risas en el viaje</span></button>
+      <button class="hub-card" data-goto="cuentas"><div class="ic" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 19v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 19v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><b>Cuentas</b><span>Multicuenta del grupo</span></button>
+      <button class="hub-card" data-goto="temas"><div class="ic" style="background:var(--red-soft);color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.4-2.2-.6-1.2.2-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5Z"/></svg></div><b>Temas y fondo</b><span>Colores personalizados</span></button>
+      <button class="hub-card" data-goto="terminos"><div class="ic" style="background:var(--gray-soft);color:var(--muted)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 11h6M9 15h6"/></svg></div><b>Términos</b><span>Reglas de la app</span></button>
+    </div>
+
+    <div class="p-set">
+      <div class="p-row">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg></div>
+        <div class="tx"><b>Sobre Diel Ride</b><span>Versión 2.0 · Demo con datos simulados</span></div>
+      </div>
+    </div>
+    <p class="note">Demostración: la posición de los buses, los tiempos, los mensajes y los registros se simulan en el dispositivo. Una versión real se conectaría al GPS del vehículo, al sistema del colegio y a las cuentas de los acudientes, manteniendo la clave de grupo para proteger la privacidad.</p>
+    <button class="btn ghost" id="btnLogout" style="margin-bottom:8px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      Cerrar sesión (salir de la ruta)
+    </button>
+  </section>
+
+  <!-- ===== Recordatorios ===== -->
+  <section class="view" id="view-recordatorios">
+    <header class="topbar sub"><div><h1>Recordatorios</h1><div class="sub">Avisos antes de salir para el colegio</div></div></header>
+    <div class="mode-card">
+      <div class="mc-t">Nuevo recordatorio</div>
+      <input type="text" id="recInput" placeholder="Ej: Salgo para el colegio" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;outline:none;margin-bottom:9px">
+      <select id="recRoute" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;background:#fff;margin-bottom:9px"></select>
+      <input type="time" id="recTime" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;margin-bottom:9px">
+      <button class="btn primary" id="btnRecAdd">Programar aviso</button>
+    </div>
+    <div class="sec-title">Mis avisos <span>suenan con vibración</span></div>
+    <div id="recList"></div>
+  </section>
+
+  <!-- ===== Notas rápidas ===== -->
+  <section class="view" id="view-notas">
+    <header class="topbar sub"><div><h1>Notas rápidas</h1><div class="sub">Qué traer y qué tarea entregar hoy</div></div></header>
+    <div class="mode-card">
+      <input type="text" id="noteInput" placeholder="Ej: Traer el cuaderno de matemáticas" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;outline:none">
+      <button class="btn primary" id="btnNoteAdd" style="margin-top:9px">Agregar nota</button>
+    </div>
+    <div id="noteList"></div>
+  </section>
+
+  <!-- ===== Insignias / logros ===== -->
+  <section class="view" id="view-logros">
+    <header class="topbar sub"><div><h1>Insignias y racha</h1><div class="sub">Cada actividad desbloquea un reconocimiento</div></div></header>
+    <div class="streak-card">
+      <div class="flame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22c4 0 6.5-2.8 6.5-6.2 0-3-1.8-4.8-3.2-7C14 7.4 13 5.6 13 2.5c-3 2.2-4.4 5-4.4 7.2 0 0-2.6 1.5-2.6 5.1C6 19.4 8 22 12 22Z" stroke-linejoin="round"/></svg></div>
+      <div style="flex:1;min-width:0"><b id="streakNum2">0</b><span>días seguidos llegando puntual</span></div>
+    </div>
+    <div class="badge-grid" id="badgeGrid"></div>
+  </section>
+
+  <!-- ===== Playlist grupal ===== -->
+  <section class="view" id="view-playlist">
+    <header class="topbar sub"><div><h1>Playlist del bus</h1><div class="sub">Entre todos eligen la música del viaje</div></div></header>
+    <div class="mode-card">
+      <input type="text" id="songInput" placeholder="Nombre de la canción o artista" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;outline:none">
+      <button class="btn primary" id="btnSongAdd" style="margin-top:9px">Agregar a la lista</button>
+    </div>
+    <div class="sec-title">Canciones votadas</div>
+    <div id="songList"></div>
+  </section>
+
+  <!-- ===== Minijuegos ===== -->
+  <section class="view" id="view-juegos">
+    <header class="topbar sub"><div><h1>Minijuegos</h1><div class="sub">Para jugar mientras llega el bus</div></div></header>
+    <div class="mode-card">
+      <div class="mc-t">Piedra, papel o tijera</div>
+      <div class="choice-row" id="rpsRow">
+        <button class="choice" data-pick="piedra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12V6a2 2 0 0 1 4 0v6M12 8V5a2 2 0 0 1 4 0v7M16 10a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7v-2a2 2 0 0 1 4 0"/></svg><b>Piedra</b></button>
+        <button class="choice" data-pick="papel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="4" width="12" height="16" rx="3"/></svg><b>Papel</b></button>
+        <button class="choice" data-pick="tijera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 15.5 19 5M15.5 15.5 5 5" stroke-linecap="round"/></svg><b>Tijera</b></button>
+      </div>
+      <div class="game-score" id="rpsScore">Tú 0 · Yo 0 · Empates 0</div>
+      <div id="rpsResult" style="font-size:13.5px;font-weight:600;min-height:20px"></div>
+    </div>
+    <div class="mode-card">
+      <div class="mc-t">Trivia Popayán y la escuela</div>
+      <div class="game-score" id="quizScore">Puntos: 0 · Mejor: 0</div>
+      <div id="quizQ" style="font-weight:700;font-size:14.5px;margin-bottom:10px;line-height:1.45"></div>
+      <div id="quizOpts"></div>
+    </div>
+  </section>
+
+  <!-- ===== Galería ===== -->
+  <section class="view" id="view-galeria">
+    <header class="topbar sub"><div><h1>Galería del viaje</h1><div class="sub">Fotos que se guardan solo en este celular</div></div></header>
+    <input type="file" id="galFile" accept="image/*" multiple style="display:none">
+    <button class="btn primary" id="galBtn">Agregar fotos del viaje</button>
+    <div class="sec-title">Fotos guardadas</div>
+    <div class="gal-grid" id="galGrid"></div>
+  </section>
+
+  <!-- ===== Pizarra grupal ===== -->
+  <section class="view" id="view-pizarra">
+    <header class="topbar sub"><div><h1>Pizarra grupal</h1><div class="sub">Notas rápidas para todo el grupo</div></div></header>
+    <div class="mode-card">
+      <textarea id="boardInput" rows="2" placeholder="Ej: Hoy salimos por la puerta de atrás del colegio" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;outline:none"></textarea>
+      <button class="btn primary" id="btnBoardAdd" style="margin-top:9px">Fijar en la pizarra</button>
+    </div>
+    <div id="boardList"></div>
+  </section>
+
+  <!-- ===== Temas y fondo ===== -->
+  <section class="view" id="view-temas">
+    <header class="topbar sub"><div><h1>Temas y fondo</h1><div class="sub">Colores de la app y pantalla de inicio</div></div></header>
+    <div class="mode-card">
+      <div class="mc-t">Tema de color</div>
+      <div class="theme-row" id="themeRow">
+        <button class="swatch" data-theme="verde" style="background:linear-gradient(135deg,#297A2E,#E4F4E9)"><span>Verde</span></button>
+        <button class="swatch" data-theme="azul" style="background:linear-gradient(135deg,#1D4ED8,#DBEAFE)"><span>Azul</span></button>
+        <button class="swatch" data-theme="calido" style="background:linear-gradient(135deg,#C2410C,#FFEDD5)"><span>Cálido</span></button>
+        <button class="swatch" data-theme="rosa" style="background:linear-gradient(135deg,#BE185D,#FCE7F3)"><span>Rosa</span></button>
+        <button class="swatch" data-theme="oscuro" style="background:linear-gradient(135deg,#1B2420,#2F3B35)"><span>Oscuro</span></button>
+      </div>
+    </div>
+    <div class="mode-card">
+      <div class="mc-t">Fondo personalizado (opcional)</div>
+      <input type="text" id="bgImgInput" placeholder="Pega el enlace de una imagen" style="width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:14px;outline:none">
+      <button class="btn ghost" id="btnBgSave" style="margin-top:9px">Usar este fondo</button>
+      <button class="btn ghost" id="btnBgClear" style="margin-top:8px">Quitar fondo personalizado</button>
+    </div>
+    <div class="mode-card">
+      <div class="mc-t">Poner Diel Ride en la pantalla de inicio</div>
+      <div class="mode-tip">En Android: abre la app en Chrome, toca el menú de tres puntos y elige «Agregar a pantalla de inicio». En iPhone: botón de compartir y luego «Agregar a inicio». Así verás la hora del bus sin abrir el navegador.</div>
+    </div>
+  </section>
+
+  <!-- ===== Multicuenta ===== -->
+  <section class="view" id="view-cuentas">
+    <header class="topbar sub"><div><h1>Cuentas del grupo</h1><div class="sub">Varios estudiantes en el mismo celular</div></div></header>
+    <div id="accList"></div>
+    <button class="btn primary" id="btnAccAdd">Agregar otra cuenta</button>
+  </section>
+
+  <!-- ===== Términos ===== -->
+  <section class="view" id="view-terminos">
+    <header class="topbar sub"><div><h1>Términos y condiciones</h1><div class="sub">Reglas de uso de Diel Ride</div></div></header>
+    <div class="terms-box">
+      <h4>1. Acceso privado</h4>
+      <p>La clave es del grupo escolar. No la compartas con personas ajenas al bus ni la publiques en redes.</p>
+      <h4>2. Chat respetuoso</h4>
+      <p>El chat es para coordinar la ruta: avisos de salida, tareas y saludos. Nada de insultos, memes ofensivos ni datos de otros sin su permiso.</p>
+      <h4>3. Datos de esta demostración</h4>
+      <p>La posición del bus, los tiempos y los mensajes se simulan en este celular. La versión real se conectaría al GPS del vehículo y al sistema del colegio.</p>
+      <h4>4. Reportes al conductor</h4>
+      <p>Los reportes deben ser verdaderos: conducción peligrosa, llegadas tarde o novedades del vehículo. Un reporte falso perjudica al conductor.</p>
+      <h4>5. Imágenes y notas</h4>
+      <p>Las fotos de la galería y las notas se guardan solamente en este dispositivo. No subas fotos de compañeros sin preguntarles.</p>
+      <h4>6. Emergencias</h4>
+      <p>En un accidente o emergencia real, primero llama al 112, baja del bus si es seguro y avisa al conductor. Esta app no reemplaza esa llamada.</p>
+      <h4>7. Menores de edad</h4>
+      <p>El uso de la app corresponde a estudiantes y acudientes de la ruta; los acudientes autorizan los datos de asistencia de su familia.</p>
+    </div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-size:13px;font-weight:600">
+      <input type="checkbox" id="termsCheck" style="width:18px;height:18px"> Ya leí y acepto los términos
+    </label>
+  </section>
+
+  <!-- ===== Bottom nav ===== -->
+  <nav class="bottomnav">
+    <button class="nav-btn on" data-nav="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9Z" stroke-linejoin="round"/><path d="M9 21v-6h6v6" stroke-linejoin="round"/></svg>Inicio</button>
+    <button class="nav-btn" data-nav="rutas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>Rutas</button>
+    <button class="nav-btn" data-nav="lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 19v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 19v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Compañeros</button>
+    <button class="nav-btn" data-nav="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12Z" stroke-linejoin="round"/></svg>Chat</button>
+    <button class="nav-btn" data-nav="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>Perfil</button>
+  </nav>
+
+  <button class="fab-sos hide" id="fabSOS" aria-label="Emergencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/><path d="M12 8v4M12 15.5h.01" stroke-linecap="round"/></svg></button>
+</div>
+<div id="flashRed"></div>
+<div id="toast"></div>
+
+<script src="https://fastly.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ================= Datos del grupo (simulados) ================= */
+const GROUP_KEY = 'payan2026';
+const USER_POS = [2.4520, -76.5980]; // Centro Comercial Candelaria, Popayán
+
+const ROUTES = [
+  { id:'r1', code:'R-01', kind:'clase', name:'El Poblado → Gimnasio del Cauca', school:'Gimnasio del Cauca', period:'Mañana', depart:'6:10', totalMin:26, color:'#0C7A5E', rural:false,
+    driver:{ name:'Wilmer Chávez', plate:'XYZ-123', reg:'08624153', soat:'Dic 2026', phone:'310 555 0101', cap:32, ocup:21 },
+    stops:[
+      { name:'Parada El Poblado', lat:2.4605, lng:-76.6021, time:'6:10', note:'Casa principal, barrio El Poblado' },
+      { name:'Parada Terranova', lat:2.4562, lng:-76.6089, time:'6:17', note:'Frente a la panadería Terranova' },
+      { name:'Parada Parque Caldas', lat:2.4439, lng:-76.6064, time:'6:28', note:'Costado oriental del parque' },
+      { name:'Parada La Ermita', lat:2.4380, lng:-76.6120, time:'6:35', note:'Carrera 9 con calle 4' },
+      { name:'Gimnasio del Cauca', lat:2.4412, lng:-76.6205, time:'6:42', note:'Puerta principal del colegio', school:true }
+    ]},
+  { id:'r2', code:'R-02', kind:'clase', name:'Candelaria → I.E. Ciudad Blanca', school:'I.E. Ciudad Blanca', period:'Tarde', depart:'15:30', totalMin:24, color:'#1D4ED8', rural:false,
+    driver:{ name:'Lucero Ramos', plate:'KLM-456', reg:'10937721', soat:'Ago 2026', phone:'311 555 0202', cap:28, ocup:18 },
+    stops:[
+      { name:'Centro Comercial Candelaria', lat:2.4520, lng:-76.5980, time:'15:30', note:'Parada de buses, entrada principal' },
+      { name:'Parada Santa Bárbara', lat:2.4470, lng:-76.6030, time:'15:38', note:'Iglesia Santa Bárbara' },
+      { name:'Parada La Cueva', lat:2.4420, lng:-76.6100, time:'15:46', note:'Calle 6 con carrera 10' },
+      { name:'I.E. Ciudad Blanca', lat:2.4360, lng:-76.6180, time:'15:54', note:'Entrada de secundaria', school:true }
+    ]},
+  { id:'r3', code:'R-03', kind:'clase', name:'Vereda Las Palmas → Colegio Las Palmas', school:'Colegio Rural Las Palmas', period:'Mañana', depart:'6:35', totalMin:34, color:'#0E8A7A', rural:true,
+    driver:{ name:'Javier Ortiz', plate:'MNO-789', reg:'07741902', soat:'Nov 2026', phone:'312 555 0303', cap:30, ocup:12 },
+    stops:[
+      { name:'Escuela de la Vereda Las Palmas', lat:2.3830, lng:-76.6630, time:'6:35', note:'Salida vereda Las Palmas, zona rural', rural:true },
+      { name:'Desviación a La Esperanza', lat:2.3885, lng:-76.6520, time:'6:48', note:'Puesto de control vial', rural:true },
+      { name:'Parada El Rodeo', lat:2.4055, lng:-76.6355, time:'7:05', note:'Finca El Rodeo, vía principal' },
+      { name:'Colegio Las Palmas', lat:2.4120, lng:-76.6280, time:'7:12', note:'Portada del colegio rural', school:true }
+    ]},
+  { id:'r4', code:'R-04', kind:'clase', name:'Vereda El Carmen → I.E. El Carmen', school:'I.E. El Carmen', period:'Mañana', depart:'6:40', totalMin:31, color:'#B45309', rural:true,
+    driver:{ name:'Martha Bedoya', plate:'PQR-321', reg:'12056388', soat:'Jul 2026', phone:'313 555 0404', cap:26, ocup:24 },
+    stops:[
+      { name:'Plaza de la Vereda El Carmen', lat:2.4985, lng:-76.5730, time:'6:40', note:'Salida vereda El Carmen, norte de Popayán', rural:true },
+      { name:'Parada La Granja', lat:2.4900, lng:-76.5800, time:'6:52', note:'Finca La Granja', rural:true },
+      { name:'Parada Las Flores', lat:2.4760, lng:-76.5920, time:'7:05', note:'Plazoleta Las Flores' },
+      { name:'I.E. El Carmen', lat:2.4680, lng:-76.5980, time:'7:11', note:'Entrada principal', school:true }
+    ]},
+  { id:'r5', code:'R-05', kind:'clase', name:'Tequendama → Colegio San José', school:'Colegio San José', period:'Tarde', depart:'14:50', totalMin:22, color:'#C2410C', rural:false,
+    driver:{ name:'Óscar Guzmán', plate:'STU-654', reg:'09982147', soat:'Ene 2027', phone:'314 555 0505', cap:28, ocup:15 },
+    stops:[
+      { name:'Barrio Tequendama', lat:2.4250, lng:-76.5950, time:'14:50', note:'Cancha múltiple Tequendama' },
+      { name:'Parada El Bolívar', lat:2.4300, lng:-76.6010, time:'14:58', note:'Carrera 14 con calle 8' },
+      { name:'Parada La Tazuca', lat:2.4340, lng:-76.6080, time:'15:05', note:'Frente a la estación de policía' },
+      { name:'Colegio San José', lat:2.4395, lng:-76.6150, time:'15:12', note:'Puerta de la capilla', school:true }
+    ]},
+  { id:'r6', code:'P-01', kind:'paseo', name:'Paseo: Candelaria → Hacienda La Cueva', school:'Salida pedagógica grado 10°', period:'Sábado', depart:'8:00', totalMin:42, color:'#B91C1C', rural:true,
+    driver:{ name:'Wilmer Chávez', plate:'XYZ-123', reg:'08624153', soat:'Dic 2026', phone:'310 555 0101', cap:32, ocup:26 },
+    delayNote:'En paseos el bus puede salir con 20 a 30 minutos de retraso por recogida en varias casas y tráfico vial.',
+    stops:[
+      { name:'Centro Comercial Candelaria', lat:2.4520, lng:-76.5980, time:'8:00', note:'Punto de encuentro del grupo' },
+      { name:'Parada Parque Caldas', lat:2.4439, lng:-76.6064, time:'8:15', note:'Recogida de segundo grupo' },
+      { name:'Hacienda La Cueva', lat:2.4280, lng:-76.6420, time:'8:45', note:'Llegada estimada, sujeta a retraso de 20–30 min', school:true, rural:true }
+    ]}
+];
+
+// Estado por ruta: bordo = ya subió, camino = va en camino, falta = no ha salido de casa
+const STUDENTS = {
+  r2:[
+    { name:'María Fernanda López', status:'bordo' },
+    { name:'Carlos Andrés Ruiz', status:'bordo' },
+    { name:'Ana Sofía Torres', status:'camino' },
+    { name:'Luis Miguel Páez', status:'falta' },
+    { name:'Valentina Gómez', status:'bordo' },
+    { name:'Diela (tú)', status:'falta', me:true },
+    { name:'Juan David Castro', status:'camino' },
+    { name:'Camila Rojas', status:'falta' }
+  ],
+  r1:[
+    { name:'Santiago Mesa', status:'bordo' },
+    { name:'Daniela Cuervo', status:'bordo' },
+    { name:'Mateo Idrobo', status:'camino' },
+    { name:'Valeria Benavides', status:'falta' }
+  ],
+  r3:[
+    { name:'Pedro Nel Quintero', status:'bordo' },
+    { name:'Lucía Choco', status:'bordo' },
+    { name:'Andrés Felicité', status:'falta' }
+  ],
+  r4:[
+    { name:'Rosa Inés Paz', status:'camino' },
+    { name:'Julián Campo', status:'bordo' },
+    { name:'Esthela Solarte', status:'falta' }
+  ],
+  r5:[
+    { name:'Felipe Nivia', status:'bordo' },
+    { name:'Carolina Sandoval', status:'falta' }
+  ],
+  r6:[
+    { name:'Todo el grupo de grado 10°', status:'falta' }
+  ]
+};
+
+const HISTORY = [
+  { date:'Hoy, 29 nov', route:'R-02 · Candelaria → Ciudad Blanca', sched:'15:30', actual:'15:34', status:'Con demora', note:'Llovizna en la vía, 4 min de retraso', color:'#B45309' },
+  { date:'Ayer, 28 nov', route:'R-02 · Candelaria → Ciudad Blanca', sched:'15:30', actual:'15:29', status:'Puntual', note:'Recorrido normal', color:'#15803D' },
+  { date:'27 nov', route:'R-01 · El Poblado → Gimnasio', sched:'6:10', actual:'6:08', status:'Puntual', note:'Salida temprana', color:'#15803D' },
+  { date:'26 nov', route:'R-03 · Las Palmas → Colegio', sched:'6:35', actual:'7:01', status:'Con demora', note:'Vía destapada en la vereda, 26 min', color:'#B45309' },
+  { date:'22 nov', route:'P-01 · Paseo Hacienda La Cueva', sched:'8:00', actual:'8:31', status:'Paseo', note:'Retraso normal de paseo, 31 min', color:'#B91C1C' },
+  { date:'20 nov', route:'R-05 · Tequendama → San José', sched:'14:50', actual:'14:52', status:'Puntual', note:'Tráfico leve', color:'#15803D' }
+];
+
+const CHAT_SEED = [
+  { who:'other', name:'María F.', text:'¿Ya pasó el bus por la Candelaria?', time:'15:12' },
+  { who:'other', name:'Carlos R.', text:'Veo el punto azul en el mapa, viene por Santa Bárbara', time:'15:18' },
+  { who:'other', name:'Ana S.', text:'Ya voy saliendo de casa, corro un poco', time:'15:21' }
+];
+
+/* ================= Estado persistente ================= */
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+let authed = store.get('diel_auth', false);
+let favs = new Set(store.get('diel_favs', ['r2']));
+let settings = Object.assign({ alarma:true, vibra:true, ubicacion:false }, store.get('diel_settings', {}));
+let chat = store.get('diel_chat', CHAT_SEED);
+let listRoute = store.get('diel_listroute','r2');
+let routeFilter = 'all';
+let detailId = 'r2';
+let checkedMe = store.get('diel_checkedme', false);
+const PROGRESS = { r1:0.42, r2:0.18, r3:0.66, r4:0.55, r5:0.31, r6:0.12 };
+const alarmFired = {};
+
+/* ================= Utilidades ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const haversineKm = (a,b)=>{
+  const R=6371, dLat=(b[0]-a[0])*Math.PI/180, dLng=(b[1]-a[1])*Math.PI/180;
+  const la1=a[0]*Math.PI/180, la2=b[0]*Math.PI/180;
+  const h=Math.sin(dLat/2)**2 + Math.cos(la1)*Math.cos(la2)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+};
+function routeKm(r){ let k=0; for(let i=1;i<r.stops.length;i++) k+=haversineKm([r.stops[i-1].lat,r.stops[i-1].lng],[r.stops[i].lat,r.stops[i].lng]); return k; }
+function pointAt(stops,p){
+  const segTotal=stops.length-1, seg=Math.min(Math.max(p,0),1)*segTotal;
+  const i=Math.min(Math.floor(seg),segTotal-1), f=seg-i, A=stops[i], B=stops[i+1];
+  return [A.lat+(B.lat-A.lat)*f, A.lng+(B.lng-A.lng)*f];
+}
+function stopIndex(r){ return Math.min(Math.floor(PROGRESS[r.id]*(r.stops.length-1)), r.stops.length-2); }
+function statusOf(r){
+  const p=PROGRESS[r.id];
+  if(p>=0.985) return 'done';
+  const segMin=r.totalMin/(r.stops.length-1);
+  const seg=Math.min(p,1)*(r.stops.length-1), f=seg-Math.floor(seg);
+  if((1-f)*segMin<=5) return 'soon';
+  if(p>0.02) return 'live';
+  return 'sched';
+}
+const STATUS_TXT={ live:['En ruta','live'], soon:['Por llegar','soon'], sched:['Programada','sched'], done:['Llegó al colegio','done'] };
+function etaMin(r){
+  const segMin=r.totalMin/(r.stops.length-1);
+  const seg=Math.min(PROGRESS[r.id],1)*(r.stops.length-1), i=Math.floor(seg), f=seg-i;
+  if(i>=r.stops.length-1) return 0;
+  return Math.max(1, Math.round((1-f)*segMin));
+}
+function nextStop(r){ return r.stops[Math.min(stopIndex(r)+1, r.stops.length-1)]; }
+function nowTime(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+function vibrate(pattern){ if(settings.vibra && navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} } }
+function notify(title, body){
+  if(!settings.alarma) return;
+  if(!('Notification' in window)) return;
+  if(Notification.permission==='granted'){ try{ new Notification(title,{body}); }catch(e){} }
+}
+const busSvg=c=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8"><path d="M6.5 8.2A2.2 2.2 0 0 1 8.7 6h6.6a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H8.7a2.2 2.2 0 0 1-2.2-2.2V8.2Z"/><path d="M6.5 10.5h11"/><circle cx="9.2" cy="13.2" r="1.1" fill="${c}" stroke="none"/><circle cx="14.8" cy="13.2" r="1.1" fill="${c}" stroke="none"/><path d="M9 16.7v1.3M15 16.7v1.3" stroke-linecap="round"/></svg>`;
+const pinSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>`;
+const clockSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>`;
+const seatSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/><path d="M3 15h18v3H3z" stroke-linejoin="round"/></svg>`;
+const usersSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 19v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>`;
+
+/* ================= Mapas ================= */
+let mapInicio=null, mapDetail=null, busMarkers={}, detailLayers=[];
+function initInicioMap(){
+  if(mapInicio) return;
+  mapInicio=L.map('map',{ zoomControl:false }).setView([2.4360,-76.6230],12.5);
+  L.control.zoom({position:'bottomright'}).addTo(mapInicio);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom:19 }).addTo(mapInicio);
+  L.marker(USER_POS,{ icon:L.divIcon({ className:'', html:'<div class="user-marker"></div>', iconSize:[16,16], iconAnchor:[8,8] }), title:'Tu ubicación (Candelaria)' }).addTo(mapInicio);
+  ROUTES.forEach(r=>{
+    const latlngs=r.stops.map(s=>[s.lat,s.lng]);
+    L.polyline(latlngs,{ color:r.color, weight:3, opacity:.45, dashArray:'6 6' }).addTo(mapInicio);
+    r.stops.forEach(s=>{
+      const color=s.school?'var(--green)':(s.rural?'var(--amber)':'#9DB0AA');
+      L.circleMarker([s.lat,s.lng],{ radius:s.school?7:4.5, color:'#fff', weight:2, fillColor:s.rural?'#B45309':(s.school?'#15803D':'#9DB0AA'), fillOpacity:1 }).addTo(mapInicio).bindPopup(`<b>${s.name}</b><br>${s.time} · ${s.note}`);
+    });
+    busMarkers[r.id]=L.marker(pointAt(r.stops,PROGRESS[r.id]),{ icon:L.divIcon({ className:'', html:`<div class="bus-ico" style="border-color:${r.color}">${busSvg(r.color)}</div>`, iconSize:[34,34], iconAnchor:[17,17] }), title:r.name }).addTo(mapInicio);
+  });
+  $('#btnRecenter').addEventListener('click',()=> mapInicio.setView(USER_POS,14.5));
+}
+function initDetailMap(r){
+  if(!mapDetail){
+    mapDetail=L.map('mapDetail',{ zoomControl:false }).setView(USER_POS,13);
+    L.control.zoom({position:'bottomright'}).addTo(mapDetail);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'&copy; OpenStreetMap contributors', maxZoom:19 }).addTo(mapDetail);
+  }
+  detailLayers.forEach(m=>m.remove()); detailLayers=[];
+  const latlngs=r.stops.map(s=>[s.lat,s.lng]);
+  detailLayers.push(L.polyline(latlngs,{ color:r.color, weight:4, opacity:.8 }).addTo(mapDetail));
+  r.stops.forEach(s=>{
+    detailLayers.push(L.circleMarker([s.lat,s.lng],{ radius:7, color:'#fff', weight:2, fillColor:s.rural?'#B45309':(s.school?'#15803D':r.color), fillOpacity:1 }).addTo(mapDetail).bindPopup(`<b>${s.name}</b><br>${s.time} · ${s.note}`));
+  });
+  detailLayers.push(L.marker(pointAt(r.stops,PROGRESS[r.id]),{ icon:L.divIcon({ className:'', html:`<div class="bus-ico" style="border-color:${r.color}">${busSvg(r.color)}</div>`, iconSize:[34,34], iconAnchor:[17,17] }) }).addTo(mapDetail));
+  mapDetail.fitBounds(L.latLngBounds(latlngs).pad(0.22));
+  setTimeout(()=>mapDetail && mapDetail.invalidateSize(),90);
+}
+/* ================= Render: tarjeta de ruta ================= */
+function cardHTML(r){
+  const [txt,cls]=STATUS_TXT[statusOf(r)];
+  const eta=etaMin(r), occPct=Math.round(r.driver.ocup/r.driver.cap*100);
+  const tag = r.kind==='paseo'
+    ? `<span class="rc-tag tag-paseo">Paseo especial</span>`
+    : `<span class="rc-tag tag-clase">Clase regular</span>`;
+  const pill = r.kind==='paseo'
+    ? `<span class="badge event"><span class="dot" style="background:currentColor"></span>Agendado</span>`
+    : `<span class="badge ${cls}"><span class="dot" style="background:currentColor"></span>${txt}</span>`;
+  const etaTxt = r.kind==='paseo'
+    ? `Salida ${r.depart} · +20–30 min`
+    : statusOf(r)==='done' ? 'Llegó al colegio' : `~${eta} min · ${nextStop(r).name}`;
+  return `<article class="route-card" data-goto="${r.id}">
+    <span class="stripe" style="background:${r.color}"></span>
+    <div class="rc-head">
+      <div class="rc-badge" style="background:${r.color}1A">${busSvg(r.color)}</div>
+      <div class="rc-main">
+        <div class="rc-name">${r.code} · ${r.name}</div>
+        <div class="rc-sub">${r.school} · ${r.period.toLowerCase()}</div>
+        ${tag}
+      </div>
+      <div class="rc-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="rc-meta">
+      <div class="m">${clockSvg}<span>Salida <b>${r.depart}</b></span></div>
+      <div class="m">${seatSvg}<span><b>${r.driver.ocup}</b>/${r.driver.cap} puestos</span></div>
+      <div class="m">${pinSvg}<span>${routeKm(r).toFixed(1)} km</span></div>
+    </div>
+    <div class="occ"><div class="occ-bar"><i style="width:${occPct}%;background:${r.color}"></i></div><small>Ocupación del vehículo</small></div>
+    <div class="rc-foot">${pill}<span class="eta-pill">${etaTxt}</span></div>
+  </article>`;
+}
+function bindCards(container){ container.querySelectorAll('[data-goto]').forEach(el=> el.addEventListener('click',()=> location.hash='#/ruta/'+el.dataset.goto)); }
+
+/* ================= Inicio ================= */
+function defaultRoute(){ return ROUTES.find(r=>favs.has(r.id)) || ROUTES.find(r=>r.id==='r2') || ROUTES[0]; }
+function renderHero(){
+  const r=defaultRoute(); const eta=etaMin(r); const nxt=nextStop(r);
+  $('#heroEta').style.background=`linear-gradient(135deg, ${r.color}, ${r.color}C9)`;
+  $('#heroEta').innerHTML=`
+    <div class="k">Tu próximo viaje · ${r.period.toLowerCase()}</div>
+    <div class="v tnum">${statusOf(r)==='done' ? 'Llegaste' : `~${eta} min`}</div>
+    <div class="r">${r.code} · ${r.name}</div>
+    <div class="meta">
+      <div><b>${r.school}</b>Destino</div>
+      <div><b>${r.depart}</b>Hora de salida</div>
+      <div><b>${r.driver.name}</b>Conductor</div>
+    </div>
+    <button class="alarm-row" id="heroAlarm" style="color:#fff;text-align:left">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <div class="tx"><b>Alarma de aproximación ${settings.alarma?'activada':'apagada'}</b><span>Vibración y aviso cuando falten 5 minutos para tu parada</span></div>
+      <span class="switch ${settings.alarma?'on':''}" style="background:${settings.alarma?'rgba(255,255,255,.35)':'rgba(0,0,0,.25)'}"></span>
+    </button>`;
+  $('#heroAlarm').addEventListener('click',()=>{
+    settings.alarma=!settings.alarma; store.set('diel_settings',settings);
+    if(settings.alarma && 'Notification' in window && Notification.permission==='default'){ Notification.requestPermission(); }
+    vibrate([200,80,200]); renderHero(); renderPerfilSwitches();
+    toast(settings.alarma?'Alarma activada: te avisaré cuando el bus se acerque':'Alarma desactivada');
+  });
+}
+function renderInicio(){
+  const q=($('#searchInput').value||'').trim().toLowerCase();
+  const list=ROUTES.filter(r=> !q || (r.name+' '+r.school+' '+r.code+' '+r.period).toLowerCase().includes(q));
+  $('#inicioList').innerHTML=list.map(cardHTML).join('');
+  $('#nearCount').textContent=`· ${list.length} registros`;
+  bindCards($('#inicioList'));
+  renderHero();
+}
+
+/* ================= Rutas ================= */
+function renderRutas(){
+  const list=ROUTES.filter(r=> routeFilter==='all' || r.kind===routeFilter);
+  $('#rutasList').innerHTML=list.map(cardHTML).join('');
+  bindCards($('#rutasList'));
+}
+
+/* ================= Detalle de ruta ================= */
+function renderDetail(){
+  const r=ROUTES.find(x=>x.id===detailId); if(!r) return;
+  const [stTxt,stCls]=STATUS_TXT[statusOf(r)]; const eta=etaMin(r); const nxt=nextStop(r);
+  $('#detailName').textContent=`${r.code} · ${r.name}`;
+  $('#detailSub').textContent=`${r.school} · sale ${r.depart} (${r.period.toLowerCase()})`;
+  $('#etaBanner').style.background=`linear-gradient(135deg, ${r.color}, ${r.color}C9)`;
+  $('#etaBanner').innerHTML=`<div class="row">
+      <div><div class="lbl">${statusOf(r)==='done'?'Recorrido finalizado':'Llegada a: '+nxt.name}</div>
+      <div class="big tnum">${statusOf(r)==='done'?'0 min':'~'+eta+' min'}</div></div>
+      <span class="st">${r.kind==='paseo'?'Paseo especial':stTxt}</span>
+    </div>
+    <div class="lbl" style="margin-top:10px">Conductor ${r.driver.name} · Placa ${r.driver.plate} · ${routeKm(r).toFixed(1)} km de recorrido</div>`;
+  $('#eventWarn').innerHTML = r.delayNote
+    ? `<div class="warn-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01" stroke-linecap="round"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><div><b>Aviso de paseo:</b> ${r.delayNote}</div></div>` : '';
+  const idx=stopIndex(r), done=statusOf(r)==='done';
+  $('#stopTimeline').innerHTML=r.stops.map((s,i)=>{
+    let cls='future', tag='';
+    if(done||i<idx) cls='done'; else if(i===idx) cls='now';
+    if(s.school) tag=`<span class="tl-tag here">Colegio / destino</span>`;
+    else if(s.rural) tag=`<span class="tl-tag rural">Vereda</span>`;
+    else if(cls==='now') tag=`<span class="tl-tag here">Ahora pasa aquí</span>`;
+    return `<li class="tl-item ${cls}">${tag}
+      <button class="tl-star" data-i="${i}" aria-label="Fijar como parada favorita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9Z"/></svg></button>
+      <div class="tl-time tnum">${s.time}</div>
+      <div class="tl-name">${s.name}</div>
+      <div class="tl-note">${s.note}</div>
+    </li>`;
+  }).join('');
+  $('#dcAvatar').textContent=r.driver.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+  $('#dcAvatar').style.background=r.color;
+  $('#dcName').textContent=r.driver.name;
+  $('#dcSub').textContent=`Conductor autorizado · Ruta ${r.code}`;
+  $('#dcPlate').textContent=r.driver.plate;
+  $('#dcReg').textContent=r.driver.reg;
+  $('#dcSoat').textContent=r.driver.soat;
+  $('#dcCap').textContent=`${r.driver.ocup} de ${r.driver.cap}`;
+  const fav=favs.has(r.id);
+  $('#btnFavTop').innerHTML=`<svg viewBox="0 0 24 24" fill="${fav?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9L12 3.5Z" stroke-linejoin="round"/></svg>`;
+  $('#btnFavTop').style.color=fav?r.color:'var(--muted)';
+  $('#guardianLabel').textContent = checkedMe ? 'Aviso enviado: ya estás a bordo' : 'Avisar a mi acudiente que ya subí';
+  const bus=detailLayers.find(m=>m._icon && m._icon.querySelector('.bus-ico'));
+  if(bus) bus.setLatLng(pointAt(r.stops,PROGRESS[r.id]));
+}
+
+/* ================= Lista de compañeros ================= */
+const STATUS_META={ bordo:['bordo','A bordo'], camino:['camino','En camino'], falta:['falta','Falta'] };
+function getStudents(rid){
+  const base=(STUDENTS[rid]||[]).map(s=>({...s}));
+  const saved=store.get('diel_students',{});
+  if(saved[rid]) saved[rid].forEach((st,i)=>{ if(base[i]) base[i].status=st; });
+  return base;
+}
+function saveStudents(rid,list){
+  const all=store.get('diel_students',{}); all[rid]=list.map(s=>s.status); store.set('diel_students',all);
+}
+function renderLista(){
+  $('#listaChips').innerHTML=ROUTES.map(r=>`<button class="chip ${listRoute===r.id?'on':''}" data-r="${r.id}">${r.code} · ${r.period}</button>`).join('');
+  $('#listaChips').querySelectorAll('.chip').forEach(c=> c.addEventListener('click',()=>{ listRoute=c.dataset.r; store.set('diel_listroute',listRoute); renderLista(); }));
+  const list=getStudents(listRoute);
+  let b=0,c=0,f=0;
+  list.forEach(s=>{ if(s.status==='bordo')b++; else if(s.status==='camino')c++; else f++; });
+  $('#sumBordo').textContent=b; $('#sumCamino').textContent=c; $('#sumFalta').textContent=f;
+  const r=ROUTES.find(x=>x.id===listRoute);
+  $('#studentList').innerHTML=list.map((s,i)=>{
+    const [cls,label]=STATUS_META[s.status];
+    const initials=s.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+    const stop=r.stops[i%r.stops.length].name;
+    return `<div class="student-row" data-i="${i}">
+      <div class="av" style="background:${s.status==='bordo'?'var(--green)':s.status==='camino'?'var(--amber)':'var(--red)'}">${initials}</div>
+      <div class="tx"><div class="nm">${s.name}</div><div class="st">${s.me?'Tu parada':'Parada: '+stop}</div></div>
+      <span class="pill ${cls}">${label}</span>
+    </div>`;
+  }).join('');
+  $('#studentList').querySelectorAll('.student-row').forEach(row=> row.addEventListener('click',()=>{
+    const i=+row.dataset.i, cur=list[i].status;
+    const next=cur==='falta'?'camino':cur==='camino'?'bordo':'falta';
+    list[i].status=next; saveStudents(listRoute,list); renderLista();
+    vibrate([120]); toast(list[i].name.split(' ')[0]+' ahora: '+STATUS_META[next][1]);
+  }));
+  $('#btnCheckInMe').innerHTML = checkedMe
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/></svg> Confirmación enviada: estás a bordo`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/></svg> Confirmar que ya subí al bus`;
+}
+
+/* ================= Chat ================= */
+function bubbleHTML(m){
+  if(m.who==='date') return `<div class="chat-date">${m.text}</div>`;
+  const mine=m.who==='me';
+  return `<div class="bubble ${mine?'me':'other'}">
+    ${mine?'':`<div class="who">${m.name}</div>`}
+    <div>${m.text}</div>
+    <div class="time tnum">${m.time}</div>
+  </div>`;
+}
+function renderChat(){
+  $('#chatBox').innerHTML=chat.map(bubbleHTML).join('');
+  $('#chatBox').scrollTop=$('#chatBox').scrollHeight;
+}
+const PEER_REPLIES=['Llegué a la parada, esperando el bus','El conductor dijo que viene por la avenida principal','Traigo el almuerzo de hoy, ¿quién trae jugo?','Nos vemos en la puerta del colegio','Ese día sí salgo temprano de casa','Se escucha el motor por la calle, ya viene'];
+function sendChat(){
+  const inp=$('#chatInput'); const text=inp.value.trim(); if(!text) return;
+  chat.push({ who:'me', name:'Tú', text, time:nowTime() }); inp.value='';
+  store.set('diel_chat',chat); renderChat();
+  vibrate([80]);
+  setTimeout(()=>{
+    const names=['María F.','Carlos R.','Ana S.'];
+    chat.push({ who:'other', name:names[Math.floor(Math.random()*names.length)], text:PEER_REPLIES[Math.floor(Math.random()*PEER_REPLIES.length)], time:nowTime() });
+    store.set('diel_chat',chat); renderChat();
+  },1700+Math.random()*900);
+}
+
+/* ================= Historial ================= */
+function renderHistory(){
+  $('#historyList').innerHTML=HISTORY.map(h=>`
+    <div class="h-item">
+      <div class="ic" style="background:${h.color}1A"><svg viewBox="0 0 24 24" fill="none" stroke="${h.color}" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg></div>
+      <div class="tx"><div class="nm">${h.route}</div><div class="sb">${h.date} · Programada ${h.sched} · Llegada ${h.actual}</div><div class="sb">${h.note}</div></div>
+      <span class="h-chip" style="background:${h.color}1A;color:${h.color}">${h.status}</span>
+    </div>`).join('');
+}
+
+/* ================= Eventos / paseos ================= */
+function renderEvents(){
+  const events=ROUTES.filter(r=>r.kind==='paseo');
+  $('#eventList').innerHTML=events.map(r=>`
+    <div class="ev-card">
+      <div class="ev-top">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+        <div style="flex:1;min-width:0"><div class="ev-name">${r.name}</div><div class="ev-sub">${r.school}</div></div>
+      </div>
+      <div class="ev-row">
+        <div><b>Sábado 6 dic</b>Fecha del paseo</div>
+        <div><b>${r.depart}</b>Hora de salida</div>
+        <div><b>8:45 (+20–30 min)</b>Llegada probable</div>
+      </div>
+      <div class="warn-band" style="margin-top:13px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01" stroke-linecap="round"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><div>${r.delayNote}</div></div>
+      <button class="btn ghost" data-goto="${r.id}" style="margin-top:13px">Ver paradas del paseo y conductor</button>
+    </div>`).join('');
+  bindCards($('#eventList'));
+}
+
+/* ================= Emergencia ================= */
+function initEmergency(){
+  $('#btnSOS').addEventListener('click',()=>{
+    $('#btnSOS').classList.add('pulse-btn');
+    vibrate([900,150,900,150,900]);
+    toast('Alerta activada (simulación): en caso real llama al 112 y avisa al conductor');
+    setTimeout(()=>$('#btnSOS').classList.remove('pulse-btn'),2400);
+  });
+  $('#fabSOS').addEventListener('click',()=> location.hash='#/emergencia');
+}
+
+/* ================= Perfil switches ================= */
+function renderPerfilSwitches(){
+  $$('[data-set]').forEach(sw=>{
+    sw.classList.toggle('on', !!settings[sw.dataset.set]);
+    sw.onclick=()=>{
+      settings[sw.dataset.set]=!settings[sw.dataset.set]; store.set('diel_settings',settings);
+      sw.classList.toggle('on',settings[sw.dataset.set]); vibrate([100]); renderHero();
+    };
+  });
+}
+
+/* ================= Router ================= */
+const VALID=['login','inicio','rutas','ruta','lista','chat','historial','eventos','emergencia','perfil','recordatorios','notas','logros','playlist','juegos','galeria','pizarra','temas','cuentas','terminos'];
+function show(view,param){
+  if(!authed) view='login';
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const el=$('#view-'+view); if(el) el.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=> b.classList.toggle('on', b.dataset.nav===view));
+  const inApp=['inicio','rutas','lista','chat','perfil'].includes(view);
+  document.querySelector('.bottomnav').style.display=authed?'flex':'none';
+  $('#fabSOS').classList.toggle('hide', !(authed && view==='inicio'));
+  if(view==='inicio'){ initInicioMap(); renderHero(); renderInicio(); setTimeout(()=>mapInicio&&mapInicio.invalidateSize(),90); }
+  if(view==='rutas') renderRutas();
+  if(view==='ruta'&&param){ detailId=param; renderDetail(); initDetailMap(ROUTES.find(r=>r.id===param)); }
+  if(view==='lista') renderLista();
+  if(view==='chat') renderChat();
+  if(view==='historial') renderHistory();
+  if(view==='eventos') renderEvents();
+  if(view==='emergencia'){ /* listeners ya activos */ }
+  if(view==='perfil') renderPerfilSwitches();
+  if(window.__onShow) window.__onShow(view,param);
+  window.scrollTo(0,0);
+}
+function route(){
+  const h=(location.hash||'').replace('#/','');
+  const [view,param]=h.split('/');
+  show(VALID.includes(view)?view:'login', param);
+}
+window.addEventListener('hashchange',route);
+
+/* ================= Eventos de UI ================= */
+function wireUI(){
+  $('#btnUnlock').addEventListener('click',tryUnlock);
+  $('#claveInput').addEventListener('keydown',e=>{ if(e.key==='Enter') tryUnlock(); });
+  function tryUnlock(){
+    const val=$('#claveInput').value.trim().toLowerCase();
+    if(val===GROUP_KEY){
+      authed=true; store.set('diel_auth',true);
+      if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
+      $('#lockErr').style.display='none';
+      location.hash='#/inicio'; route(); vibrate([150,80,150]); toast('Bienvenido a Diel Ride, grupo autorizado');
+    }else{
+      $('#lockErr').style.display='block'; vibrate([200,80,200]);
+      const inp=$('#claveInput'); inp.style.borderColor='var(--red)'; setTimeout(()=>inp.style.borderColor='',600);
+    }
+  }
+  document.querySelectorAll('.nav-btn').forEach(b=> b.addEventListener('click',()=> location.hash='#/'+b.dataset.nav));
+  $('#btnBack').addEventListener('click',()=> location.hash='#/rutas');
+  $('#searchInput').addEventListener('input',renderInicio);
+  $('#routeChips').querySelectorAll('.chip').forEach(c=> c.addEventListener('click',()=>{
+    $('#routeChips').querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+    routeFilter=c.dataset.f; renderRutas();
+  }));
+  $('#btnFavTop').addEventListener('click',()=>{
+    favs.has(detailId)?favs.delete(detailId):favs.add(detailId);
+    store.set('diel_favs',[...favs]); renderDetail(); vibrate([100]); toast(favs.has(detailId)?'Ruta guardada en favoritos':'Ruta quitada de favoritos');
+  });
+  $('#btnCall').addEventListener('click',()=>{ const r=ROUTES.find(x=>x.id===detailId); window.location.href='tel:'+r.driver.phone.replace(/\s/g,''); });
+  $('#btnReport').addEventListener('click',()=>{ vibrate([120]); toast('Reporte enviado al coordinador del transporte (simulación)'); });
+  $('#btnNotifyGuardian').addEventListener('click',()=>{
+    checkedMe=true; store.set('diel_checkedme',true);
+    vibrate([300,120,300]); notify('Estás a bordo','El aviso a tu acudiente fue enviado');
+    renderDetail(); toast('Aviso enviado a tu acudiente: ya subiste al bus');
+  });
+  $('#btnSend').addEventListener('click',sendChat);
+  $('#chatInput').addEventListener('keydown',e=>{ if(e.key==='Enter') sendChat(); });
+  $('#btnCheckInMe').addEventListener('click',()=>{
+    checkedMe=true; store.set('diel_checkedme',true);
+    const list=getStudents(listRoute); const me=list.find(s=>s.me);
+    if(me) me.status='bordo'; saveStudents(listRoute,list);
+    vibrate([300,120,300]); notify('Confirmación enviada','Quedaste marcado como a bordo del bus');
+    renderLista(); toast('¡Listo! Quedaste marcado como a bordo');
+  });
+  $$('.hub-card[data-goto]').forEach(c=> c.addEventListener('click',()=> location.hash='#/'+c.dataset.goto));
+  $('#btnLogout').addEventListener('click',()=>{
+    authed=false; store.set('diel_auth',false); location.hash='#/login'; route(); toast('Sesión cerrada. La clave vuelve a ser necesaria');
+  });
+}
+
+/* ================= Simulación en vivo ================= */
+setInterval(()=>{
+  ROUTES.forEach(r=>{
+    PROGRESS[r.id]+=0.005+Math.random()*0.008;
+    if(PROGRESS[r.id]>=1.06){ PROGRESS[r.id]=0; alarmFired[r.id]=false; }
+    if(busMarkers[r.id]) busMarkers[r.id].setLatLng(pointAt(r.stops,PROGRESS[r.id]));
+    const eta=etaMin(r);
+    if(settings.alarma && eta<=5 && statusOf(r)==='soon' && !alarmFired[r.id]){
+      alarmFired[r.id]=true;
+      vibrate([500,180,500,180,500]);
+      notify('El bus está cerca', `${r.code} pasa por ${nextStop(r).name} en ~${eta} min`);
+    }
+  });
+  const active=document.querySelector('.view.active'); if(!active) return;
+  const id=active.id;
+  if(id==='view-inicio'){ renderHero(); renderInicio(); }
+  if(id==='view-rutas') renderRutas();
+  if(id==='view-ruta') renderDetail();
+  if(id==='view-lista') renderLista();
+},3500);
+
+/* ================= Arranque ================= */
+wireUI();
+initEmergency();
+route();
+
+</script>
+<script>
+/* ============ Módulos nuevos (Diel Ride v2) ============ */
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const daysAgoISO=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Temas y fondo ---------- */
+function applyTheme(t){
+  if(t==='verde') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme=t;
+  store.set('diel2_theme',t);
+  document.querySelectorAll('#themeRow .swatch').forEach(b=>b.classList.toggle('on',b.dataset.theme===t));
+  const bg=store.get('diel2_bgimg','');
+  document.body.style.backgroundImage = bg ? `linear-gradient(rgba(250,249,244,.87),rgba(244,248,255,.92)),url("${bg}")` : '';
+}
+applyTheme(store.get('diel2_theme','verde'));
+document.querySelectorAll('#themeRow .swatch').forEach(b=>b.addEventListener('click',()=>{ applyTheme(b.dataset.theme); vibrate([70]); toast('Tema: '+b.querySelector('span').textContent); }));
+$('#btnBgSave').addEventListener('click',()=>{
+  const v=$('#bgImgInput').value.trim();
+  if(!/^https?:\/\/.+/i.test(v)){ toast('Pega un enlace de imagen que empiece por http'); return; }
+  store.set('diel2_bgimg',v); applyTheme(store.get('diel2_theme','verde')); toast('Fondo aplicado a la app');
+});
+$('#btnBgClear').addEventListener('click',()=>{ store.set('diel2_bgimg',''); $('#bgImgInput').value=''; applyTheme(store.get('diel2_theme','verde')); toast('Fondo personalizado quitado'); });
+
+/* ---------- Avisos del grupo (anuncios del conductor) ---------- */
+let ann=store.get('diel2_ann',null);
+if(!ann){ ann=[
+  {who:'Coordinación', kind:'coord', text:'Recuerda llegar cinco minutos antes de tu parada; el bus no espera más de dos minutos.', time:'06:00'},
+  {who:'Conductor Wilmer', kind:'driver', text:'Hoy paso despacio por la vereda porque está mojada. Sin apuro, pero con tiempo.', time:'06:05'}
+]; store.set('diel2_ann',ann); }
+function renderAnns(){
+  const box=$('#annList'); if(!box) return;
+  box.innerHTML=ann.map(a=>`
+    <div class="ann ${a.kind==='driver'?'driver':''}">
+      <div class="ic" style="background:${a.kind==='driver'?'var(--blue-soft)':'var(--brand-soft)'}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5" stroke-linejoin="round"/><path d="M9.5 20v-5h5v5"/></svg>
+      </div>
+      <div class="tx"><div class="who">${esc(a.who)}</div><div>${esc(a.text)}</div><div class="tm">${esc(a.time)}</div></div>
+    </div>`).join('');
+}
+$('#btnAnnAdd').addEventListener('click',()=>{
+  const inp=$('#annInput'); const t=inp.value.trim(); if(!t){ toast('Escribe el aviso primero'); return; }
+  ann.unshift({who:'Conductor (tú)', kind:'driver', text:t, time:nowTime()}); store.set('diel2_ann',ann); inp.value='';
+  renderAnns(); toast('Aviso publicado para el grupo'); vibrate([90]);
+});
+
+/* ---------- Modo de viaje (bus / caminando / moto) ---------- */
+const MODE_TIPS={
+  bus:'Viajas en el bus escolar: llega a tu parada con cinco minutos y respeta los puestos y la fila de bajada.',
+  caminando:'Modo caminando: usa rutas con vía y alumbrado, cruza por las señales y avisa a tu acudiente a qué hora sales.',
+  moto:'Moto propia: casco obligatorio, llega con anticipación y ese día no subes al bus; avisa al coordinador.'
+};
+function paintMode(){
+  const m=store.get('diel2_mode','bus');
+  document.querySelectorAll('#modeChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.mode===m));
+  const tip=$('#modeTip'); if(tip) tip.textContent=MODE_TIPS[m]||'';
+}
+document.querySelectorAll('#modeChips .chip').forEach(c=>c.addEventListener('click',()=>{
+  store.set('diel2_mode',c.dataset.mode); paintMode(); vibrate([60]); toast('Modo: '+c.textContent.trim());
+}));
+paintMode();
+
+/* ---------- Parada favorita ---------- */
+let favStop=store.get('diel2_favstop',{});
+function paintFav(id){
+  const r=ROUTES.find(x=>x.id===id); if(!r) return;
+  const f=favStop[id];
+  const card=$('#favStopCard');
+  if(f>=0 && r.stops[f]){ card.style.display='block'; $('#favStopTxt').textContent=r.stops[f].name+' · sale '+r.stops[f].time; }
+  else card.style.display='none';
+  document.querySelectorAll('#stopTimeline .tl-star').forEach(b=>b.classList.toggle('on', +b.dataset.i===f));
+}
+$('#stopTimeline').addEventListener('click',e=>{
+  const b=e.target.closest('.tl-star'); if(!b) return;
+  const id=detailId, i=+b.dataset.i;
+  favStop[id]=(favStop[id]===i?-1:i); store.set('diel2_favstop',favStop);
+  paintFav(id); vibrate([70]); toast(favStop[id]>=0?'Parada favorita guardada':'Parada favorita quitada');
+});
+
+/* ---------- Recordatorios ---------- */
+let records=store.get('diel2_records',[]);
+function fillRouteSelect(){
+  const sel=$('#recRoute'); if(!sel||sel.options.length) return;
+  sel.innerHTML=ROUTES.map(r=>`<option value="${r.id}">${r.code} · ${esc(r.name)}</option>`).join('');
+}
+function renderRecords(){
+  fillRouteSelect();
+  const box=$('#recList'); if(!box) return;
+  if(!records.length){ box.innerHTML='<div class="mode-tip">Aún no hay avisos. Programa el de la salida de mañana.</div>'; return; }
+  box.innerHTML=records.map((rc,i)=>{
+    const r=ROUTES.find(x=>x.id===rc.routeId);
+    return `<div class="rem-item">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg></div>
+      <div class="tx"><b>${esc(rc.text)}</b><span>${r?r.code+' · ':''} ${esc(rc.time)} · se repite cada día escolar</span></div>
+      <button class="vote-btn" data-del="${i}" aria-label="Borrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M6 7l1 13h10l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{ records.splice(+b.dataset.del,1); store.set('diel2_records',records); renderRecords(); toast('Recordatorio borrado'); }));
+}
+$('#btnRecAdd').addEventListener('click',()=>{
+  const text=$('#recInput').value.trim(), time=$('#recTime').value;
+  if(!text||!time){ toast('Escribe el texto y la hora del aviso'); return; }
+  records.push({text, routeId:$('#recRoute').value, time, doneDate:''});
+  store.set('diel2_records',records); $('#recInput').value=''; renderRecords();
+  toast('Recordatorio programado para las '+time); vibrate([90]);
+});
+setInterval(()=>{
+  if(!authed) return;
+  const now=new Date(), hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'), today=todayISO();
+  let changed=false;
+  records.forEach(rc=>{ if(rc.time===hh && rc.doneDate!==today){ rc.doneDate=today; changed=true;
+    toast('Recordatorio: '+rc.text); vibrate([400,150,400,150,400]); notify('Recordatorio Diel Ride', rc.text); } });
+  if(changed) store.set('diel2_records',records);
+},20000);
+
+/* ---------- Notas rápidas ---------- */
+let notes=store.get('diel2_notes',[]);
+function renderNotes(){
+  const box=$('#noteList'); if(!box) return;
+  if(!notes.length){ box.innerHTML='<div class="mode-tip">Escribe una nota rápida: materiales, tareas o lo que debes traer.</div>'; return; }
+  box.innerHTML=notes.map((n,i)=>`
+    <div class="rem-item">
+      <button class="vote-btn" data-t="${i}" style="background:${n.done?'var(--green-soft)':'var(--gray-soft)'};color:${n.done?'var(--green)':'var(--muted)'}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="tx" style="${n.done?'text-decoration:line-through;opacity:.6':''}"><b>${esc(n.text)}</b></div>
+      <button class="vote-btn" data-d="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18" stroke-linecap="round"/></svg></button>
+    </div>`).join('');
+  box.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{ notes[+b.dataset.t].done=!notes[+b.dataset.t].done; store.set('diel2_notes',notes); renderNotes(); }));
+  box.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{ notes.splice(+b.dataset.d,1); store.set('diel2_notes',notes); renderNotes(); }));
+}
+$('#btnNoteAdd').addEventListener('click',()=>{
+  const inp=$('#noteInput'); const t=inp.value.trim(); if(!t) return;
+  notes.unshift({text:t,done:false}); store.set('diel2_notes',notes); inp.value=''; renderNotes(); toast('Nota guardada');
+});
+
+/* ---------- Racha de puntualidad e insignias ---------- */
+let streak=store.get('diel2_streak',{count:0,last:''});
+let badges=store.get('diel2_badges',{});
+function paintStreak(){
+  const a=$('#streakNum'), b=$('#streakNum2');
+  if(a) a.textContent=streak.count; if(b) b.textContent=streak.count;
+}
+function unlock(id){
+  if(badges[id]) return false;
+  badges[id]=true; store.set('diel2_badges',badges); return true;
+}
+$('#btnStreak').addEventListener('click',()=>{
+  const today=todayISO();
+  if(streak.last===today){ toast('Ya marcaste tu puntualidad de hoy'); return; }
+  streak.count=(streak.last===daysAgoISO(1))?streak.count+1:1;
+  streak.last=today; store.set('diel2_streak',streak); paintStreak();
+  vibrate([250,90,250]); toast('Racha: '+streak.count+' día(s) llegando puntual');
+  if(streak.count>=5) unlock('puntual5');
+});
+const BADGES=[
+ {id:'primero', name:'Primer viaje', desc:'Entraste por primera vez a Diel Ride', icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 8.2A2.2 2.2 0 0 1 8.7 6h6.6a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H8.7a2.2 2.2 0 0 1-2.2-2.2V8.2Z"/><path d="M6.5 10.5h11"/></svg>`},
+ {id:'puntual5', name:'Racha de 5', desc:'Cinco días seguidos llegando puntual', icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22c4 0 6.5-2.8 6.5-6.2 0-3-1.8-4.8-3.2-7C14 7.4 13 5.6 13 2.5c-3 2.2-4.4 5-4.4 7.2 0 0-2.6 1.5-2.6 5.1C6 19.4 8 22 12 22Z"/></svg>`},
+ {id:'charla', name:'Conversador', desc:'Cinco mensajes en el chat del grupo', icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4V5Z" stroke-linejoin="round"/><path d="M8 9h8M8 12h5"/></svg>`},
+ {id:'dj', name:'DJ del bus', desc:'Votaste tres canciones en la playlist', icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l10-2v13"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="16" r="2.4"/></svg>`},
+ {id:'compa', name:'Buen acompañante', desc:'Te uniste al viaje de hoy con un compañero', icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.4"/><path d="M3 19v-1a6 6 0 0 1 12 0v1"/><path d="M16 5.2a3.4 3.4 0 0 1 0 6.6M21 19v-1a6 6 0 0 0-4-5.6"/></svg>`},
+ {id:'rutas', name:'Explorador', desc:'Revisaste tres rutas distintas del grupo', icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>`}
+];
+function renderBadges(){
+  const grid=$('#badgeGrid'); if(!grid) return;
+  unlock('primero');
+  grid.innerHTML=BADGES.map(bg=>{
+    const on=!!badges[bg.id];
+    return `<div class="badg ${on?'':'locked'} ${badges._pop===bg.id?'pop':''}">
+      <div class="bic" style="background:${on?'var(--amber-soft)':'var(--gray-soft)'};color:${on?'var(--amber)':'var(--muted)'}">${bg.icon}</div>
+      <b>${bg.name}</b><span>${bg.desc}</span>
+    </div>`;
+  }).join('');
+  delete badges._pop; store.set('diel2_badges',badges);
+}
+
+/* ---------- Solicitud de acompañante ---------- */
+let carpool=store.get('diel2_carpool',null);
+if(!carpool){ carpool=[{name:'María F.',stop:'Candelaria',me:false},{name:'Julián M.',stop:'Hacienda La Cueva',me:false}]; store.set('diel2_carpool',carpool); }
+function renderCarpool(){
+  const box=$('#carpoolList'); if(!box) return;
+  box.innerHTML=carpool.map(c=>`<span class="carpool-chip"><span class="dot"></span>${esc(c.name)} · ${esc(c.stop)}${c.me?' (tú)':''}</span>`).join('') || '<span class="mode-tip">Nadie se ha apuntado aún.</span>';
+  $('#btnCarpool').textContent=carpool.some(c=>c.me)?'Quitar mi solicitud de hoy':'Unirme al viaje de hoy';
+}
+$('#btnCarpool').addEventListener('click',()=>{
+  const me=carpool.find(c=>c.me);
+  if(me){ carpool=carpool.filter(c=>!c.me); }
+  else { carpool.push({name:'Tú',stop:'Tu parada favorita',me:true}); unlock('compa'); }
+  store.set('diel2_carpool',carpool); renderCarpool(); vibrate([80]); toast(me?'Solicitud retirada':'Solicitud enviada: el grupo ve que viajas hoy');
+});
+
+/* ---------- Playlist grupal ---------- */
+let songs=store.get('diel2_playlist',null);
+if(!songs){ songs=[{id:1,title:'La voz del colegio · ritmo suave',votes:3,me:false},{id:2,title:'Caminando por Popayán · instrumental',votes:2,me:false},{id:3,title:'El bus de la mañana · alegría',votes:1,me:false}]; store.set('diel2_playlist',songs); }
+function renderSongs(){
+  const box=$('#songList'); if(!box) return;
+  const sorted=[...songs].sort((a,b)=>b.votes-a.votes);
+  box.innerHTML=sorted.map(s=>`
+    <div class="song-row">
+      <div class="ic" style="width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-deep);display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px"><path d="M9 18V5l10-2v13"/></svg></div>
+      <div class="nm">${esc(s.title)}</div>
+      <span class="votes">${s.votes} votos</span>
+      <button class="vote-btn ${s.me?'on':''}" data-id="${s.id}"><svg viewBox="0 0 24 24" fill="${s.me?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7.5-4.7-9.3-9C1.4 7.6 3.4 4.5 6.6 4.5c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.2 0 5.2 3.1 3.9 6.5-1.8 4.3-7.3 9-7.3 9Z"/></svg></button>
+    </div>`).join('');
+  box.querySelectorAll('.vote-btn').forEach(b=>b.addEventListener('click',()=>{
+    const s=songs.find(x=>x.id===+b.dataset.id); if(!s) return;
+    if(s.me){ s.me=false; s.votes=Math.max(0,s.votes-1); } else { s.me=true; s.votes++; }
+    store.set('diel2_playlist',songs); renderSongs();
+    const dj=songs.filter(x=>x.me).length; if(dj>=3) unlock('dj'); vibrate([60]);
+  }));
+}
+$('#btnSongAdd').addEventListener('click',()=>{
+  const inp=$('#songInput'); const t=inp.value.trim(); if(!t){ toast('Escribe el nombre de la canción'); return; }
+  songs.push({id:Date.now(),title:t,votes:0,me:false}); store.set('diel2_playlist',songs); inp.value=''; renderSongs(); toast('Canción agregada; vótale con el corazón');
+});
+
+/* ---------- Minijuegos: piedra papel tijera ---------- */
+const RPS_RULE={piedra:'tijera',papel:'piedra',tijera:'papel'};
+let rps=store.get('diel2_rps',{w:0,l:0,t:0});
+function paintRps(){ $('#rpsScore').textContent=`Tú ${rps.w} · Yo ${rps.l} · Empates ${rps.t}`; }
+document.querySelectorAll('#rpsRow .choice').forEach(b=>b.addEventListener('click',()=>{
+  const mine=b.dataset.pick, bot=Object.keys(RPS_RULE)[Math.floor(Math.random()*3)];
+  let txt;
+  if(mine===bot){ rps.t++; txt=`Ambos sacaron ${mine}; empate.`; }
+  else if(RPS_RULE[mine]===bot){ rps.w++; txt=`Sacaste ${mine} contra ${bot}; ganaste esta ronda.`; }
+  else { rps.l++; txt=`Yo saqué ${bot} contra tu ${mine}; inténtalo de nuevo.`; }
+  store.set('diel2_rps',rps); paintRps(); $('#rpsResult').textContent=txt; vibrate([70]);
+}));
+paintRps();
+
+/* ---------- Minijuegos: trivia ---------- */
+const QUIZ=[
+ {q:'¿Cuál es la capital del departamento del Cauca?',o:['Popayán','Cali','Pasto','Armenia'],a:0},
+ {q:'Popayán es conocida mundialmente como la ciudad de…',o:['Las flores','La gastronomía blanca','Los volcanes','Los ríos'],a:1},
+ {q:'En invierno, la vereda del bus escolar se pone lenta porque…',o:['Hay mucha fiesta','La vía se moja y resbala','Sobran los buses','Cierran el colegio'],a:1},
+ {q:'Al bajar del bus escolar lo correcto es…',o:['Correr para ganar','Esperar la parada y bajar en orden','Subir por atrás','Quedarte en la puerta'],a:1},
+ {q:'Un símbolo blanco y religioso de Popayán es…',o:['El Morro de Tulcán','La Catedral Basílica','Un puente de madera','El muelle del lago'],a:1},
+ {q:'Si el conductor anuncia 20 a 30 minutos de retraso en un paseo, tú debes…',o:['Ir corriendo sin avisar','Quedarte en casa sin decir nada','Avisar a tu acudiente y seguir el chat del grupo','Subir a otro bus sin reportar'],a:2}
+];
+let qi=0, qscore=0, qbest=store.get('diel2_triviaBest',0), qlock=false;
+function renderQuiz(){
+  const boxQ=$('#quizQ'), boxO=$('#quizOpts'); if(!boxQ) return;
+  if(qi>=QUIZ.length){
+    boxQ.textContent='Trivia terminada';
+    if(qscore>qbest){ qbest=qscore; store.set('diel2_triviaBest',qbest); }
+    boxO.innerHTML=`<div class="game-score">Acertaste ${qscore} de ${QUIZ.length} · Mejor marca: ${qbest}</div><button class="btn primary" id="quizAgain" style="width:auto;padding:10px 16px">Jugar de nuevo</button>`;
+    $('#quizAgain').addEventListener('click',()=>{ qi=0; qscore=0; renderQuiz(); });
+    return;
+  }
+  const item=QUIZ[qi];
+  boxQ.textContent=(qi+1)+'. '+item.q;
+  boxO.innerHTML=item.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join('');
+  $('#quizScore').textContent=`Puntos: ${qscore} · Mejor: ${qbest}`;
+  qlock=false;
+  boxO.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    if(qlock) return; qlock=true;
+    const pick=+b.dataset.o, item=QUIZ[qi];
+    boxO.querySelectorAll('.opt').forEach((x,i)=>{ if(i===item.a) x.classList.add('correct'); });
+    if(pick===item.a){ qscore++; b.classList.add('correct'); vibrate([80]); } else { b.classList.add('wrong'); vibrate([140]); }
+    $('#quizScore').textContent=`Puntos: ${qscore} · Mejor: ${qbest}`;
+    setTimeout(()=>{ qi++; renderQuiz(); },1050);
+  }));
+}
+
+/* ---------- Galería del viaje ---------- */
+let gallery=store.get('diel2_gallery',[]);
+function renderGallery(){
+  const grid=$('#galGrid'); if(!grid) return;
+  if(!gallery.length){ grid.innerHTML='<div class="mode-tip">Guarda aquí las fotos del recorrido; se quedan solo en este celular.</div>'; return; }
+  grid.innerHTML=gallery.map((g,i)=>`<div class="gal-item"><img src="${g}" alt="Foto del viaje"><button class="del" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18" stroke-linecap="round"/></svg></button></div>`).join('');
+  grid.querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{ gallery.splice(+b.dataset.i,1); store.set('diel2_gallery',gallery); renderGallery(); }));
+}
+$('#galBtn').addEventListener('click',()=>$('#galFile').click());
+$('#galFile').addEventListener('change',e=>{
+  const files=[...e.target.files];
+  files.forEach(f=>{
+    if(gallery.length>=8){ toast('La galería llega a 8 fotos en esta demo'); return; }
+    const rd=new FileReader();
+    rd.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        const c=document.createElement('canvas');
+        const scale=Math.min(1,480/img.width);
+        c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        gallery.push(c.toDataURL('image/jpeg',.72));
+        store.set('diel2_gallery',gallery); renderGallery();
+      };
+      img.src=ev.target.result;
+    };
+    rd.readAsDataURL(f);
+  });
+  e.target.value='';
+});
+
+/* ---------- Pizarra grupal ---------- */
+let board=store.get('diel2_board',null);
+if(!board){ board=[{id:1,who:'Coordinación',text:'Hoy la salida del paseo es a las 8:00 en la puerta principal.',color:'#FFF7D6'},{id:2,who:'María F.',text:'Yo traigo los termos de agua para el grupo.',color:'#E8F2FF'}]; store.set('diel2_board',board); }
+const BOARD_COLORS=['#FFF7D6','#E8F2FF','#FDE8EF','#E9F7EC'];
+function renderBoard(){
+  const box=$('#boardList'); if(!box) return;
+  box.innerHTML=board.map(n=>`
+    <div class="sticky" style="background:${n.color}">
+      <div class="who">${esc(n.who)}</div>
+      <p>${esc(n.text)}</p>
+      <button class="del" data-id="${n.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18" stroke-linecap="round"/></svg></button>
+    </div>`).join('');
+  box.querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{ board=board.filter(n=>n.id!==+b.dataset.id); store.set('diel2_board',board); renderBoard(); }));
+}
+$('#btnBoardAdd').addEventListener('click',()=>{
+  const inp=$('#boardInput'); const t=inp.value.trim(); if(!t) return;
+  board.unshift({id:Date.now(),who:'Tú',text:t,color:BOARD_COLORS[board.length%BOARD_COLORS.length]});
+  store.set('diel2_board',board); inp.value=''; renderBoard(); toast('Nota fijada en la pizarra');
+});
+
+/* ---------- Multicuenta local ---------- */
+let accounts=store.get('diel2_accounts',null);
+if(!accounts){ accounts=[{name:'Tú (perfil principal)',me:true}]; store.set('diel2_accounts',accounts); }
+let activeAcc=store.get('diel2_activeAcc',0);
+function renderAccounts(){
+  const box=$('#accList'); if(!box) return;
+  box.innerHTML=accounts.map((a,i)=>`
+    <div class="acc-row ${i===activeAcc?'on':''}" data-i="${i}">
+      <div class="av" style="width:38px;height:38px;border-radius:50%;background:${i===activeAcc?'var(--brand)':'var(--gray-soft)'};color:${i===activeAcc?'#fff':'var(--muted)'};display:grid;place-items:center;font-weight:700">${esc(a.name[0])}</div>
+      <div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(a.name)}</b><div style="font-size:11.5px;color:var(--muted)">${i===activeAcc?'Cuenta activa ahora':'Toca para usar esta cuenta'}</div></div>
+      ${accounts.length>1?`<button class="vote-btn" data-del="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18" stroke-linecap="round"/></svg></button>`:''}
+    </div>`).join('');
+  box.querySelectorAll('.acc-row').forEach(r=>r.addEventListener('click',e=>{
+    if(e.target.closest('[data-del]')) return;
+    activeAcc=+r.dataset.i; store.set('diel2_activeAcc',activeAcc); renderAccounts(); toast('Cuenta: '+accounts[activeAcc].name);
+  }));
+  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation(); const i=+b.dataset.del; accounts.splice(i,1); if(activeAcc>=accounts.length) activeAcc=0;
+    store.set('diel2_accounts',accounts); store.set('diel2_activeAcc',activeAcc); renderAccounts();
+  }));
+}
+$('#btnAccAdd').addEventListener('click',()=>{
+  const name=prompt('Nombre del estudiante para esta cuenta:');
+  if(!name||!name.trim()) return;
+  accounts.push({name:name.trim(),me:false}); store.set('diel2_accounts',accounts); activeAcc=accounts.length-1;
+  store.set('diel2_activeAcc',activeAcc); renderAccounts(); toast('Cuenta agregada: '+name.trim());
+});
+
+/* ---------- Cumpleaños del grupo ---------- */
+const BDAYS=[
+ {name:'María F.',month:11,day:18},{name:'Ana S.',month:11,day:27},{name:'Carlos R.',month:12,day:2},
+ {name:'Camila T.',month:1,day:14},{name:'Julián M.',month:2,day:9},{name:'Sebastián Q.',month:6,day:22}
+];
+function renderBdays(){
+  const box=$('#bdayList'); if(!box) return;
+  const now=new Date().getMonth()+1;
+  const MON=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  box.innerHTML=BDAYS.map(b=>`
+    <div class="bday-row">
+      <div class="av" style="background:${b.month===now?'var(--amber)':'var(--brand)'}">${esc(b.name.split(' ').map(w=>w[0]).slice(0,1).join(''))}</div>
+      <div><b>${esc(b.name)}</b><span>${MON[b.month]} ${b.day}</span></div>
+      ${b.month===now?'<span class="tag">Este mes</span>':''}
+    </div>`).join('');
+}
+
+/* ---------- SOS con destello rojo ---------- */
+function flashSOS(){
+  const f=$('#flashRed'); f.classList.add('on');
+  vibrate([300,120,300,120,300]);
+  setTimeout(()=>f.classList.remove('on'),1100);
+}
+$('#btnSOS').addEventListener('click',flashSOS);
+$('#fabSOS').addEventListener('click',flashSOS);
+
+/* ---------- Términos ---------- */
+$('#btnTermsLogin').addEventListener('click',()=>{ location.hash='#/terminos'; });
+const termsChk=$('#termsCheck');
+if(store.get('diel2_termsOk',false)) termsChk.checked=true;
+termsChk.addEventListener('change',()=>{ store.set('diel2_termsOk',termsChk.checked); toast(termsChk.checked?'Términos aceptados':'Puedes leerlos de nuevo cuando quieras'); });
+
+/* ---------- Chat: stickers, reacciones, Camila ---------- */
+const STICKERS=[
+ {k:'bus', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6.5 8.2A2.2 2.2 0 0 1 8.7 6h6.6a2.2 2.2 0 0 1 2.2 2.2v6.3a2.2 2.2 0 0 1-2.2 2.2H8.7a2.2 2.2 0 0 1-2.2-2.2V8.2Z"/><path d="M6.5 10.5h11"/><circle cx="9.2" cy="13.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="13.2" r="1.1" fill="currentColor" stroke="none"/></svg>`},
+ {k:'check', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+ {k:'heart', svg:`<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 20s-7.5-4.7-9.3-9C1.4 7.6 3.4 4.5 6.6 4.5c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.2 0 5.2 3.1 3.9 6.5-1.8 4.3-7.3 9-7.3 9Z"/></svg>`},
+ {k:'star', svg:`<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9Z"/></svg>`},
+ {k:'wave', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 10V5.5a1.5 1.5 0 0 1 3 0V12M17 11a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L3.6 15.4a1.6 1.6 0 0 1 2.5-2L8 16"/></svg>`},
+ {k:'party', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v3M5.5 6.5l2 1.8M18.5 6.5l-2 1.8M4 13h3M17 13h3M6.5 19.5l1.8-1.8M17.5 19.5l-1.8-1.8"/><circle cx="12" cy="15.5" r="2.3"/></svg>`}
+];
+const REACT_META=[
+ {k:'like', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11v9H4v-9h3Zm0 0 4.5-7A2 2 0 0 1 13 6v4h5.5a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17.2 21H7" stroke-linejoin="round"/></svg>`},
+ {k:'haha', svg:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.6 2.2 2.4 3.5 2.4s2.5-.8 3.5-2.4M9 9.5h.01M15 9.5h.01" stroke-linecap="round"/></svg>`},
+ {k:'love', svg:`<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 20s-7.5-4.7-9.3-9C1.4 7.6 3.4 4.5 6.6 4.5c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.2 0 5.2 3.1 3.9 6.5-1.8 4.3-7.3 9-7.3 9Z"/></svg>`}
+];
+function reactionBar(i,rc){
+  const mine=rc.mine||{};
+  return `<div class="react">${REACT_META.map(r=>`
+    <button class="${mine[r.k]?'on':''}" data-i="${i}" data-r="${r.k}">${r.svg} ${(rc[r.k]||0)>0?rc[r.k]:''}</button>`).join('')}</div>`;
+}
+function bubbleRich(m,i,rc){
+  if(m.who==='date') return `<div class="chat-date">${esc(m.text)}</div>`;
+  const mine=m.who==='me';
+  const body=m.sticker
+    ? `<div>${(STICKERS.find(s=>s.k===m.sticker)||{}).svg||''}</div>`
+    : `<div>${esc(m.text)}</div>`;
+  return `<div class="bubble ${mine?'me':'other'} ${m.sticker?'stk-b':''}">
+    ${mine?'':`<div class="who">${esc(m.name)}</div>`}
+    ${body}
+    <div class="time tnum">${esc(m.time)}</div>
+    ${reactionBar(i,rc)}
+  </div>`;
+}
+function decorateChat(){
+  const box=$('#chatBox'); if(!box||typeof chat==='undefined') return;
+  const reacts=store.get('diel2_reactions',{});
+  box.innerHTML=chat.map((m,i)=>bubbleRich(m,i,reacts[i]||{})).join('');
+  box.scrollTop=box.scrollHeight;
+}
+$('#chatBox').addEventListener('click',e=>{
+  const b=e.target.closest('.react button'); if(!b) return;
+  const idx=+b.dataset.i, r=b.dataset.r;
+  const reacts=store.get('diel2_reactions',{});
+  const entry=reacts[idx]||{like:0,haha:0,love:0,mine:{}};
+  if(entry.mine[r]){ entry[r]--; delete entry.mine[r]; } else { entry[r]=(entry[r]||0)+1; entry.mine[r]=true; }
+  if(entry.like<=0&&entry.haha<=0&&entry.love<=0) delete reacts[idx]; else reacts[idx]=entry;
+  store.set('diel2_reactions',reacts); decorateChat(); vibrate([50]);
+});
+function paintStickers(){
+  const bar=$('#stickBar'); if(!bar) return;
+  bar.innerHTML=STICKERS.map(s=>`<button class="stk" data-k="${s.k}" title="Sticker ${s.k}">${s.svg}</button>`).join('');
+  bar.querySelectorAll('.stk').forEach(b=>b.addEventListener('click',()=>{
+    chat.push({who:'me',name:'Tú',sticker:b.dataset.k,time:nowTime()});
+    store.set('diel_chat',chat); decorateChat(); vibrate([60]);
+  }));
+}
+paintStickers();
+const _renderChat=window.renderChat;
+window.renderChat=function(){ if(_renderChat) _renderChat(); decorateChat(); };
+
+const CAMILA=[
+ [/cansad/i,'Tranquilo, una vez llegues al colegio te acomodas cinco minutos y tomas agua. El descanso también cuenta.'],
+ [/lluvi/i,'Por acá también se escucha el agua en los vidrios; lleva impermeable y no corras en las losas, que resbalan.'],
+ [/tarea|matemat|examen|prueba/i,'Haz primero la tarea más difícil y luego la rápida. Si te trabas, la pides en el chat del grupo.'],
+ [/fiesta|cumple/i,'Eso suena bien; cuando sea el día nos escribes aquí y todos te dejamos un saludo.'],
+ [/frío/i,'Abrígate para la mañana, que antes de las siete el aire en Popayán está frío.'],
+ [/hambre|almuerzo|comida/i,'No olvides el almuerzo en la maleta; viajar con hambre hace la ruta más larga.'],
+ [/aburrid|juego/i,'Abre la sección de minijuegos mientras llega el bus: piedra, papel o tijera y trivia de Popayán.'],
+ [/hola|buenas|buenos/i,'¡Hola! Qué verte por aquí; revisa la hora de tu parada en la pantalla de inicio.']
+];
+function camilaReply(){
+  const mine=[...chat].reverse().find(m=>m.who==='me'&&!m.sticker);
+  const text=mine?mine.text:'';
+  const hit=CAMILA.find(t=>t[0].test(text));
+  const pool=['Nos vemos dentro de poco en el bus, lleva todo listo','Yo ya revisé mi parada, nos vemos en la salida','Recuerda guardar la tarea en la mochila, no solo en el cuaderno','Hoy salgo con tiempo para no correr por la vereda'];
+  chat.push({who:'other',name:'Camila',text:hit?hit[1]:pool[Math.floor(Math.random()*pool.length)],time:nowTime()});
+  store.set('diel_chat',chat); decorateChat();
+}
+setInterval(()=>{
+  if(typeof chat==='undefined'||!chat.length) return;
+  let last=-1; chat.forEach((m,i)=>{ if(m.who==='me'&&!m.sticker) last=i; });
+  const seen=store.get('diel2_camilaSeen',-1);
+  if(last>seen){ store.set('diel2_camilaSeen',last); setTimeout(camilaReply,2600); }
+},1600);
+
+/* ---------- Dispatcher por vista ---------- */
+window.__onShow=function(view,param){
+  if(view==='inicio'){ renderAnns(); paintMode(); }
+  if(view==='ruta'){ paintFav(param||detailId); }
+  if(view==='lista'){ paintStreak(); renderCarpool(); }
+  if(view==='eventos'){ renderBdays(); }
+  if(view==='logros'){ paintStreak(); renderBadges(); }
+  if(view==='playlist'){ renderSongs(); }
+  if(view==='juegos'){ paintRps(); renderQuiz(); }
+  if(view==='galeria'){ renderGallery(); }
+  if(view==='pizarra'){ renderBoard(); }
+  if(view==='cuentas'){ renderAccounts(); }
+  if(view==='recordatorios'){ renderRecords(); }
+  if(view==='notas'){ renderNotes(); }
+};
+setInterval(()=>{ if(document.querySelector('#view-ruta.active')) paintFav(detailId); },3600);
+})();
+</script>
+</body>
+</html>
