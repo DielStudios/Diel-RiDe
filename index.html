@@ -1956,5 +1956,40 @@ window.__onShow=function(view,param){
 setInterval(()=>{ if(document.querySelector('#view-ruta.active')) paintFav(detailId); },3600);
 })();
 </script>
+  <script type="module">
+// ===== CHAT DIEL RIDE =====
+import {
+  getDatabase,
+  ref,
+  push,
+  onChildAdded,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const db = getDatabase(app);
+const chatRef = ref(db, "grupos/grupo_01/chat");
+
+function enviarMensajeChat(nombreUsuario, textoMensaje) {
+  if (!textoMensaje.trim()) return;
+  push(chatRef, {
+    nombre: nombreUsuario,
+    mensaje: textoMensaje,
+    fecha: serverTimestamp()
+  });
+}
+
+onChildAdded(chatRef, (snapshot) => {
+  const datosMensaje = snapshot.val();
+  const cajaChat = document.getElementById("cajaDelChat");
+
+  const div = document.createElement("div");
+  div.className = "mensaje-chat";
+  div.innerHTML = `<strong>${datosMensaje.nombre}</strong>: ${datosMensaje.mensaje}`;
+
+  cajaChat.appendChild(div);
+  cajaChat.scrollTop = cajaChat.scrollHeight;
+});
+  </script>
+  
 </body>
 </html>
