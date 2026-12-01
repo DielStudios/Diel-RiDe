@@ -1978,17 +1978,33 @@ function enviarMensajeChat(nombreUsuario, textoMensaje) {
   });
 }
 
-onChildAdded(chatRef, (snapshot) => {
-  const datosMensaje = snapshot.val();
-  const cajaChat = document.getElementById("cajaDelChat");
+onChildAdded(chatRef, (snapshot) => { const datosMensaje = snapshot.val();
+const cajaChat = document.getElementById("cajaDelChat");
 
-  const div = document.createElement("div");
-  div.className = "mensaje-chat";
+const div = document.createElement("div");
+div.className = "mensaje-chat";
+
+if(datosMensaje.mensaje.startsWith("sticker_")){
+  div.innerHTML = `<strong>${datosMensaje.nombre}</strong>: <img src="imagenes/${datosMensaje.mensaje}.png" width="80">`;
+}else{
   div.innerHTML = `<strong>${datosMensaje.nombre}</strong>: ${datosMensaje.mensaje}`;
+}
 
-  cajaChat.appendChild(div);
-  cajaChat.scrollTop = cajaChat.scrollHeight;
+cajaChat.appendChild(div);
+cajaChat.scrollTop = cajaChat.scrollHeight;
+                                    
+  
+}); const botonEnviar = document.getElementById("botonEnviarChat");
+const cajaTexto = document.getElementById("cajaTextoChat");
+
+botonEnviar.addEventListener("click", () => {
+  const texto = cajaTexto.value.trim();
+  if (texto === "") return;
+
+  enviarMensajeChat("Diel", texto);
+  cajaTexto.value = "";
 });
+    
   </script>
   
 </body>
